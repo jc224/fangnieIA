@@ -1,0 +1,71 @@
+{
+  "app": { "title": "FANGNI AI", "logo": "F" },
+  "nav": {
+    "label": "Navigation",
+    "steering": "Pilotage",
+    "home": "Orchestrateur",
+    "social": "Réseaux sociaux",
+    "sales": "Vente",
+    "appointments": "Rendez-vous",
+    "specs": "Cahier des charges",
+    "support": "Support",
+    "tracking": "Suivi",
+    "voice": "Assistant vocal",
+    "approvals": "Validations",
+    "models": "Modèles IA",
+    "subscription": "Abonnement"
+  },
+  "pages": {
+    "home": {
+      "title": "Orchestrateur",
+      "subtitle": "Un seul point d'entrée : chaque message est classé (intention, urgence) puis confié au bon agent."
+    },
+    "social": {
+      "title": "Agent Réseaux sociaux",
+      "subtitle": "Gère les pages Facebook et TikTok de FANGNI AI : rédige, programme, répond aux commentaires."
+    },
+    "sales": {
+      "title": "Agent Vente",
+      "subtitle": "Trouve les prospects, les classe par score, prépare relances et devis. Rien ne part sans votre accord."
+    },
+    "appointments": {
+      "title": "Agent Rendez-vous",
+      "subtitle": "Agenda synchronisé avec Google Calendar. Rappels WhatsApp la veille et 2 h avant."
+    },
+    "specs": {
+      "title": "Agent Cahier des charges",
+      "subtitle": "Dialogue guidé, une question à la fois. L'agent reformule et propose des réponses types."
+    },
+    "support": {
+      "title": "Agent Support",
+      "subtitle": "Répond aux clients à partir de votre base de connaissances et cite ses sources."
+    },
+    "tracking": {
+      "title": "Agent Suivi",
+      "subtitle": "Tableau de bord des ventes, du pipeline et de l'activité des agents."
+    },
+    "voice": {
+      "title": "Assistant vocal",
+      "subtitle": "Le client parle, FANGNI AI transcrit, comprend, agit et répond à voix haute, en français ou en soussou."
+    },
+    "approvals": {
+      "title": "Validations",
+      "subtitle": "Toute action sensible attend votre accord : envoi de message, publication, devis, paiement."
+    },
+    "models": {
+      "title": "Modèles IA",
+      "subtitle": "Les modèles apprennent de vos données. Chaque nouvelle version attend votre validation avant la mise en production."
+    },
+    "subscription": {
+      "title": "Abonnement",
+      "subtitle": "Paiement mobile via Djomy : Orange Money, MTN MoMo ou carte PayCard."
+    }
+  },
+  "comingSoon": "Bientôt disponible",
+  "theme": { "dark": "Mode sombre", "light": "Mode clair" },
+  "health": {
+    "ok": "Service disponible",
+    "loading": "Vérification du service...",
+    "error": "Service indisponible"
+  }
+}

@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulation FANGNI AI</title>
+<meta name="claude:search" content="Maquette cliquable d'un assistant IA multi-agents pour PME, avec données fictives. On y discute avec un orchestrateur qui route vers des agents Vente, Rendez-vous, Cahier des charges, Support, Suivi, Réseaux sociaux et un assistant vocal, on valide les actions sensibles et on simule un paiement mobile. Interface d'application web en français, barre latérale sombre, accents or et rouge, comme un CRM ou un tableau de bord SaaS.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a shipped SaaS app for Guinean shop owners, calm and dense
+   IDEA the real FANGNI AI web app, every agent clickable with scripted replies
+   PICTURE the working app itself; the orchestrator hub lights the agent it routes to
+   COLOUR white ground, warm black sidebar, kola gold accent, flag red for urgent, green for done
+   TYPE Sora for titles + Inter for text
+   LAYOUT sidebar + main on laptop; on phone a scrolling top nav, one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--pan:light-dark(#f7f5f0,#1c1a17);--ink:light-dark(#17140f,#f1ede6);--mut:light-dark(#686156,#a59d92);--line:light-dark(#e4dfd4,#36312b);--side:#17140f;--sideink:#efe9df;--gold:light-dark(#d99a00,#f2b705);--goldsoft:light-dark(#fff3cf,#3a2f10);--red:light-dark(#c8102e,#ff6b78);--redsoft:light-dark(#fde5e8,#3d1a1e);--grn:light-dark(#0a7f4b,#3fca86);--grnsoft:light-dark(#dff4e9,#15301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(24px,3vw,32px)}
+h2{font-size:18px;margin-bottom:12px}
+h3{font-size:15px;margin-bottom:8px}
+p{margin:0 0 8px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);height:100%}
+.side{background:var(--side);color:var(--sideink);padding:18px 12px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;font:700 19px Sora,sans-serif}
+.logo{width:30px;height:30px;border-radius:8px;background:#f2b705;display:grid;place-items:center;color:#17140f;font-size:16px}
+.side a{display:flex;align-items:center;gap:10px;color:var(--sideink);text-decoration:none;padding:9px 10px;border-radius:8px;font-weight:500;white-space:nowrap;min-height:40px}
+.side a:hover{background:#2a251e}
+.side a.on{background:#f2b705;color:#17140f}
+.side a i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.5;flex:none}
+.side .badge{margin-left:auto;background:#c8102e;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;font-weight:600}
+.side .sep{font-size:12px;color:#a59d92;padding:14px 10px 4px}
+.side .foot{margin-top:auto;font-size:12px;color:#a59d92;padding:16px 10px 0}
+.main{overflow-y:auto;padding:20px max(3vw,16px) 40px}
+.top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.top .who{font-size:13px;color:var(--mut)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:20px;background:var(--pan);border:1px solid var(--line);white-space:nowrap}
+.pill.gold{background:var(--goldsoft);border-color:transparent}
+.pill.red{background:var(--redsoft);color:var(--red);border-color:transparent}
+.pill.grn{background:var(--grnsoft);color:var(--grn);border-color:transparent}
+.panel{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:16px}
+.grid{display:grid;gap:16px}
+.two{display:grid;gap:16px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}
+.half{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(10em,1fr))}
+.kpi{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi b{display:block;font:700 clamp(20px,2.4vw,26px) Sora,sans-serif;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi em{font-style:normal;font-size:13px;color:var(--grn);font-weight:600}
+button,.btn{font:600 14px Inter,sans-serif;min-height:40px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--gold)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.pri{background:var(--gold);border-color:var(--gold);color:#17140f}
+button.dng{color:var(--red)}
+button.sm{min-height:34px;padding:5px 10px;font-size:13px}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:16px Inter,sans-serif;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:96px;resize:vertical}
+label{font-size:13px;font-weight:600;display:block;margin-bottom:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mut{color:var(--mut);font-size:13px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.sel td{background:var(--goldsoft)}
+tbody tr{cursor:pointer}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:60px}
+.bar>i{display:block;height:100%;background:var(--gold)}
+.bar.hot>i{background:var(--red)}
+.bar.ok>i{background:var(--grn)}
+.hub{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.5fr);gap:14px;align-items:center;margin-bottom:16px}
+.chan,.ags{display:flex;flex-wrap:wrap;gap:6px}
+.orch{background:var(--side);color:#efe9df;border-radius:12px;padding:12px 16px;text-align:center;position:relative}
+.orch b{font:700 15px Sora,sans-serif;display:block}
+.orch small{color:#c9bfb0;font-size:12px}
+.orch::before,.orch::after{content:"";position:absolute;top:50%;width:14px;border-top:2px dashed var(--gold)}
+.orch::before{left:-14px}.orch::after{right:-14px}
+.ag{font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);transition:background .3s}
+.ag.on{background:var(--gold);border-color:var(--gold);color:#17140f}
+.chat{display:flex;flex-direction:column;gap:10px}
+.msgs{display:flex;flex-direction:column;gap:10px;max-height:52vh;min-height:300px;overflow-y:auto;padding-right:4px}
+.b{max-width:85%;padding:10px 13px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.b.u{align-self:flex-end;background:var(--side);color:#efe9df;border-color:var(--side)}
+.b .tr{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.b a{color:inherit;font-weight:600}
+.dots{display:inline-flex;gap:4px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--mut);animation:bl 1s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes bl{50%{opacity:.2}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 13px Inter,sans-serif;min-height:34px;padding:5px 11px;border-radius:18px;background:var(--bg);border:1px solid var(--line);cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--goldsoft);border-color:var(--gold)}
+.log{list-style:none;margin:0;padding:0;font-size:13px;max-height:60vh;overflow-y:auto}
+.log li{padding:8px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.log time{color:var(--mut);font-variant-numeric:tabular-nums}
+.item{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.item p{white-space:pre-wrap}
+.week{display:grid;grid-template-columns:50px repeat(5,minmax(76px,1fr));gap:4px;min-width:460px}
+.week .h{font-size:13px;font-weight:600;text-align:center;padding:6px;border-radius:6px}
+.week .h.today{background:var(--gold);color:#17140f}
+.week .t{font-size:12px;color:var(--mut);text-align:right;padding:8px 6px 0 0;font-variant-numeric:tabular-nums}
+.slot{min-height:46px;border-radius:8px;border:1px dashed var(--line);background:transparent;font-size:12px;padding:4px 6px;text-align:left;color:var(--mut);font-weight:500}
+.slot.bk{border:0;background:var(--goldsoft);color:var(--ink);border-left:3px solid var(--gold);border-radius:4px 8px 8px 4px}
+.slot.bk b{display:block;font-size:12px}
+.steps{display:flex;gap:4px;margin-bottom:14px}
+.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.steps i.d{background:var(--gold)}
+.doc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:24px;max-width:760px}
+.doc h3{margin-top:16px}
+.doc p{white-space:pre-wrap}
+.wave{display:flex;align-items:center;justify-content:center;gap:4px;height:90px}
+.wave i{width:6px;border-radius:3px;background:var(--gold);height:12px}
+.wave.go i{animation:wv .8s ease-in-out infinite}
+@keyframes wv{50%{height:80px}}
+.plan{border:2px solid var(--gold);border-radius:14px;padding:20px;background:var(--bg)}
+.plan .price{font:700 clamp(28px,4vw,40px) Sora,sans-serif;white-space:nowrap}
+.plan ul{padding-left:18px;margin:10px 0}
+.pstep{display:flex;gap:10px;align-items:center;padding:8px 0;color:var(--mut)}
+.pstep.d{color:var(--ink)}
+.pstep i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none}
+.pstep.d i{background:var(--grn);border-color:var(--grn)}
+.pstep.w i{border-color:var(--gold);border-top-color:transparent;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.fig{position:relative;min-height:280px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:12px Inter,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--pan);stroke-width:4px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--side);color:#efe9df;padding:12px 18px;border-radius:10px;font-size:14px;z-index:9;max-width:min(92vw,520px);box-shadow:0 6px 20px #0004}
+.empty{padding:24px;text-align:center;color:var(--mut)}
+.note{font-size:12px;color:var(--mut);margin-top:6px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:1000px){.two,.half{grid-template-columns:minmax(0,1fr)}.hub{grid-template-columns:minmax(0,1fr)}.orch::before,.orch::after{display:none}}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.side{flex-direction:row;overflow-x:auto;padding:8px;gap:4px}.brand{padding:4px 8px}.side .sep,.side .foot{display:none}.side>*{flex:none}.side a{min-height:38px}.main{padding:16px}.b{max-width:95%}
+.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 6px;text-align:right}.stack td::before{content:attr(data-l);font-size:12px;color:var(--mut);text-align:left}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+<nav class="side" id="nav" aria-label="Navigation"></nav>
+<main class="main" id="main"><p>Chargement de la simulation…</p></main>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gnf=n=>Math.round(n).toLocaleString('fr-FR')+' GNF';
+const mgnf=n=>(n/1e6).toLocaleString('fr-FR',{maximumFractionDigits:1})+' M GNF';
+const hm=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+let uid=100;const nid=()=>++uid;
+const $=id=>document.getElementById(id);
+
+const AG={orch:'Orchestrateur',vente:'Vente',rdv:'Rendez-vous',cdc:'Cahier des charges',support:'Support',suivi:'Suivi',reseaux:'Réseaux sociaux',vocal:'Vocal',paie:'Paiement'};
+const STAGES=['Nouveau','Contacté','Qualifié','Devis envoyé','Négociation','Gagné'];
+const DAYS=['Lun 7','Mar 8','Mer 9','Jeu 10','Ven 11'];const TODAY=2;
+const HOURS=['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00'];
+const SRCW={Recommandation:.8,Salon:.4,Facebook:.2,TikTok:.1};
+
+const S={
+ lastAg:'vente',
+ prospects:[
+  {id:1,nom:'Mamadou Diallo',ent:'Diallo Import-Export',sect:'Commerce',canal:'WhatsApp',etape:'Devis envoyé',val:4500000,inter:6,budget:1,delai:1,src:'Facebook',der:'il y a 2 jours'},
+  {id:2,nom:'Fatoumata Camara',ent:'Salon Fatou Beauté',sect:'Beauté',canal:'Facebook',etape:'Qualifié',val:1800000,inter:4,budget:1,delai:0,src:'TikTok',der:'hier'},
+  {id:3,nom:'Ibrahima Sylla',ent:'Clinique Espoir',sect:'Santé',canal:'Email',etape:'Négociation',val:9000000,inter:9,budget:1,delai:1,src:'Recommandation',der:"aujourd'hui"},
+  {id:4,nom:'Aïssatou Bah',ent:'Restaurant Le Fouta',sect:'Restauration',canal:'WhatsApp',etape:'Nouveau',val:2500000,inter:1,budget:0,delai:0,src:'Facebook',der:'il y a 5 jours'},
+  {id:5,nom:'Mariama Soumah',ent:'École Les Étoiles',sect:'Éducation',canal:'WhatsApp',etape:'Contacté',val:6000000,inter:3,budget:1,delai:0,src:'Salon',der:'il y a 3 jours'},
+  {id:6,nom:'Ousmane Keïta',ent:'Quincaillerie Keïta & Fils',sect:'Commerce',canal:'Appel',etape:'Nouveau',val:3200000,inter:2,budget:0,delai:1,src:'TikTok',der:'hier'},
+  {id:7,nom:'Kadiatou Touré',ent:'Boutique Kadi Mode',sect:'Mode',canal:'Facebook',etape:'Gagné',val:2200000,inter:8,budget:1,delai:1,src:'Facebook',der:'il y a 6 jours'}],
+ sel:3,devis:null,
+ posts:[
+  {id:11,res:'Facebook',jour:'Lun 7',h:'18:00',txt:"Votre commerce répond à vos clients même la nuit. FANGNI AI gère vos messages WhatsApp, vos rendez-vous et vos relances.",st:'Publié',vues:2340,rx:118},
+  {id:12,res:'TikTok',jour:'Mar 8',h:'19:30',txt:"Vidéo 20 s : un commerçant de Madina reçoit une commande à 23 h, FANGNI AI répond en soussou.",st:'Publié',vues:6120,rx:540},
+  {id:13,res:'Facebook',jour:'Jeu 10',h:'12:00',txt:"Astuce : répondez en moins de 5 minutes, vos clients ne partent pas chez le voisin.",st:'Programmé',vues:0,rx:0}],
+ comments:[
+  {id:21,res:'Facebook',aut:'Abdoulaye B.',txt:'Combien coûte un site pour ma boutique de tissus ?',int:'Demande de prix',urg:0,rep:"Bonjour Abdoulaye, nos sites vitrines démarrent à 2 500 000 GNF. Je vous envoie le détail en message privé ?",st:'À valider'},
+  {id:22,res:'TikTok',aut:'@binta_gn',txt:"C'est disponible en soussou ?",int:'Question produit',urg:0,rep:"Oui ! L'assistant vocal comprend le français et le soussou. Écrivez-nous en privé pour une démo.",st:'À valider'},
+  {id:23,res:'Facebook',aut:'Sékou C.',txt:"J'ai payé hier et je n'ai toujours pas mon accès !!",int:'Réclamation',urg:1,rep:"Bonjour Sékou, désolé pour l'attente. Votre dossier est transmis à l'équipe, vous serez rappelé aujourd'hui avant 17 h.",st:'À valider'}],
+ rdv:[
+  {id:31,j:0,h:'10:00',cl:'Ibrahima Sylla',obj:'Présentation devis clinique',rap:'Envoyé'},
+  {id:32,j:2,h:'15:00',cl:'Mariama Soumah',obj:'Démo FANGNI AI',rap:'Programmé : veille + 2 h avant'},
+  {id:33,j:3,h:'09:00',cl:'Mamadou Diallo',obj:'Signature contrat',rap:'Programmé : veille + 2 h avant'},
+  {id:34,j:4,h:'11:00',cl:'Fatoumata Camara',obj:'Atelier réseaux sociaux',rap:'Programmé : veille + 2 h avant'}],
+ slot:null,
+ valid:[
+  {id:41,ag:'vente',type:'Relance WhatsApp',cible:'Aïssatou Bah',txt:"Bonjour Mme Bah, c'est l'équipe JeunesCodeurs. Suite à votre message sur Facebook, souhaitez-vous qu'on vous présente l'application de commande pour Restaurant Le Fouta ? Je peux passer jeudi.",st:'attente',k:'msg'},
+  {id:42,ag:'reseaux',type:'Publication TikTok',cible:'Page FANGNI AI · Ven 11 à 19:00',txt:"Nouveau : parlez à FANGNI AI en soussou ! L'assistant vocal comprend vos clients, même ceux qui préfèrent ne pas écrire.\n#Guinée #Conakry #FANGNIAI",st:'attente',k:'post',pid:14}],
+ log:[
+  {t:'08:12',ag:'rdv',x:'Rappel WhatsApp envoyé à Ibrahima Sylla (rdv 10:00)'},
+  {t:'09:40',ag:'reseaux',x:'3 nouveaux commentaires classés (1 réclamation urgente)'},
+  {t:'10:05',ag:'vente',x:'Score de Mamadou Diallo recalculé : 89 %'},
+  {t:'11:30',ag:'support',x:'Question « délai de livraison » résolue sans intervention'}],
+ chat:[
+  {w:'a',h:"Bonjour ! Je suis FANGNI AI. Posez-moi une question ou donnez-moi une tâche : je l'envoie au bon agent. Les actions sensibles (messages, publications, devis, paiements) passent d'abord par vous."},
+  {w:'u',t:'Quels prospects dois-je relancer cette semaine ?'},
+  {w:'a',tr:['Intention : relance prospects · 0,93','Urgence : normale','Agent Vente'],h:"Deux prospects chauds : <b>Ibrahima Sylla</b> (Clinique Espoir, score 98 %) et <b>Mamadou Diallo</b> (score 89 %). Aïssatou Bah n'a pas répondu depuis 5 jours : une relance WhatsApp attend votre <a href=\"#validations\">validation</a>."}],
+ tickets:[{id:51,cl:'Sékou C.',sujet:'Accès non reçu après paiement',urg:1,st:'Ouvert'},{id:52,cl:'Boutique Kadi Mode',sujet:'Changer le logo sur le site',urg:0,st:'En cours'}],
+ cdc:{step:2,ans:['Application de commande pour Restaurant Le Fouta','Permettre aux clients de commander et payer en ligne, et réduire les appels pendant le service','','','','','',''],done:false},
+ kb:[
+  {t:'Horaires et contact',k:['horaire','heure','ouvert','contact','joindre','bureau','samedi'],x:"L'équipe est joignable du lundi au samedi, de 8 h à 18 h, par WhatsApp et au bureau de Kaloum."},
+  {t:'Moyens de paiement',k:['payer','paiement','orange','money','momo','mtn','paycard','carte','reçu'],x:"Les paiements se font par Orange Money, MTN MoMo ou carte PayCard via Djomy. Le reçu est envoyé par WhatsApp dès la confirmation."},
+  {t:'Délais de livraison',k:['délai','delai','livraison','livré','quand','temps','semaine','prêt'],x:"Un site vitrine est livré en 3 semaines, une application mobile en 8 à 12 semaines selon le cahier des charges."},
+  {t:'Garantie et maintenance',k:['garantie','panne','bug','maintenance','marche','problème','erreur','réparer'],x:"Chaque projet inclut 3 mois de maintenance corrective. Au-delà, un contrat de maintenance mensuel est proposé."},
+  {t:'Formation',k:['formation','apprendre','utiliser','former','soussou'],x:"Une formation de prise en main de 2 heures est offerte à la livraison, en français ou en soussou."},
+  {t:'Abonnement FANGNI AI',k:['abonnement','prix','coût','combien','tarif','mois','offre','pro'],x:"L'offre Pro coûte 350 000 GNF par mois et inclut tous les agents, l'assistant vocal et le tableau de bord."}],
+ rag:null,
+ vocal:{lang:'fr',phase:0,sample:0},
+ pay:{m:'Orange Money',tel:'622 45 18 90',phase:0},
+ factures:[{n:'F-2026-011',d:'15 nov. 2026',m:'Orange Money',v:350000},{n:'F-2026-007',d:'15 oct. 2026',m:'PayCard',v:350000}],
+ models:[
+  {id:'score',n:'Scoring des prospects',v:'v1.3',m:'AUC 0,81',data:'412 échanges étiquetés',st:'Production'},
+  {id:'prev',n:'Prévision des ventes',v:'v1.1',m:'Erreur moyenne 7,9 %',data:'8 mois de ventes',st:'Production'},
+  {id:'intent',n:'Intention et urgence',v:'v2.0',m:'Précision 88 %',data:'1 284 messages',st:'Production'}],
+ cand:null,
+ gen:{res:'Facebook',th:'astuce',ton:'Chaleureux',txt:'',jour:'Ven 11',h:'18:00'}
+};
+
+const score=p=>{const z=-2.2+.35*p.inter+1.1*p.budget+.9*p.delai+(SRCW[p.src]||0);return Math.round(100/(1+Math.exp(-z)))};
+const prospect=id=>S.prospects.find(p=>p.id===id);
+const pending=()=>S.valid.filter(v=>v.st==='attente');
+const log=(ag,x)=>{S.log.unshift({t:hm(),ag,x})};
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)};
+
+/* ---------- navigation ---------- */
+const VIEWS=[['accueil','Orchestrateur'],['reseaux','Réseaux sociaux'],['vente','Vente'],['rdv','Rendez-vous'],['cdc','Cahier des charges'],['support','Support'],['suivi','Suivi'],['vocal','Assistant vocal'],['sep','Pilotage'],['validations','Validations'],['modeles','Modèles IA'],['abonnement','Abonnement']];
+const cur=()=>{const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)?h:'accueil'};
+function nav(){const c=cur(),n=pending().length;
+ $('nav').innerHTML='<div class="brand"><span class="logo">F</span>FANGNI AI</div>'+VIEWS.map(([k,l])=>k==='sep'?`<div class="sep">${l}</div>`:`<a href="#${k}" class="${k===c?'on':''}"><i></i>${l}${k==='validations'&&n?`<span class="badge">${n}</span>`:''}</a>`).join('')+'<div class="foot">Simulation : toutes les données sont fictives, aucun message ni paiement réel n\'est envoyé.</div>'}
+function head(t,sub){return `<div class="top"><div><h1>${t}</h1><p class="mut" style="margin:6px 0 0">${sub}</p></div><div class="row"><span class="who">JeunesCodeurs · Conakry</span><span class="pill gold">Pro · données fictives</span></div></div>`}
+
+/* ---------- orchestrator ---------- */
+const RULES=[
+ ['vente',/(prospect|relanc|devis|vend|client chaud|opportunit)/,'relance prospects'],
+ ['rdv',/(rendez|rdv|réunion|agenda|calendrier|disponib|créneau)/,'prise de rendez-vous'],
+ ['cdc',/(cahier|charges|besoin|spécification|nouveau projet|application pour|site pour)/,'rédaction de cahier des charges'],
+ ['reseaux',/(facebook|tiktok|publication|publier|post|page|commentaire|abonnés)/,'gestion réseaux sociaux'],
+ ['suivi',/(chiffre|kpi|tableau|bilan|combien.*vendu|prévision|statistique|résultat)/,'demande de bilan'],
+ ['paie',/(payer|paiement|abonnement|orange money|momo|paycard|facture)/,'paiement abonnement'],
+ ['support',/(problème|panne|aide|marche pas|bug|erreur|comment|délai|horaire|garantie|formation)/,'question support']];
+function classify(t){const s=t.toLowerCase();let m=RULES.find(r=>r[1].test(s));const urg=/(urgent|vite|maintenant|bloqué|toujours pas|grave|immédiat)/.test(s);
+ return {ag:m?m[0]:'orch',int:m?m[2]:'autre',conf:m?(.86+Math.min(.12,s.length/600)).toFixed(2).replace('.',','):'0,41',urg}}
+function ragSearch(q){const s=q.toLowerCase();const r=S.kb.map(d=>({d,sc:d.k.filter(k=>s.includes(k)).length})).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc);return r.slice(0,2)}
+function answer(t,c){
+ if(c.ag==='vente'){
+  if(/devis/.test(t.toLowerCase())){const p=prospect(4);const d=mkDevis(p);S.valid.unshift({id:nid(),ag:'vente',type:'Envoi de devis',cible:p.nom+' · '+d.ref,txt:devisTxt(p,d),st:'attente',k:'devis',pid:p.id});log('vente','Devis '+d.ref+' préparé pour '+p.nom);
+   return `Devis <b>${d.ref}</b> préparé pour ${esc(p.nom)} (${esc(p.ent)}) : ${gnf(d.total)} TTC. Il attend votre <a href="#validations">validation</a> avant l'envoi par WhatsApp.`}
+  const p=prospect(1);S.valid.unshift({id:nid(),ag:'vente',type:'Relance WhatsApp',cible:p.nom,txt:relance(p),st:'attente',k:'msg'});log('vente','Relance préparée pour '+p.nom);
+  return `Prospects à relancer : <b>Ibrahima Sylla</b> (98 %), <b>Mamadou Diallo</b> (89 %). J'ai rédigé la relance pour Mamadou Diallo, elle attend votre <a href="#validations">validation</a>. Détails dans l'<a href="#vente">agent Vente</a>.`}
+ if(c.ag==='rdv'){const h=['14:00','16:00','10:00','11:00'].find(h=>!S.rdv.some(r=>r.j===3&&r.h===h));if(h){S.rdv.push({id:nid(),j:3,h,cl:'Demande via chat',obj:'Rendez-vous client',rap:'Programmé : veille + 2 h avant'});log('rdv','Créneau jeudi '+h+' réservé, rappel WhatsApp programmé')}
+  return h?`Jeudi 10 décembre à <b>${h}</b> est libre : je l'ai réservé dans Google Calendar (simulé) et programmé un rappel WhatsApp la veille et 2 h avant. Voir l'<a href="#rdv">agenda</a>.`:`Jeudi est complet. Vendredi 9:00 et 14:00 sont libres, lequel voulez-vous ? <a href="#rdv">Ouvrir l'agenda</a>.`}
+ if(c.ag==='cdc')return `Je lance le dialogue guidé : 8 questions, environ 10 minutes. À la fin, le document s'exporte en PDF ou Word. <a href="#cdc">Commencer le cahier des charges</a>.`;
+ if(c.ag==='reseaux'){const id=nid();S.posts.push({id,res:'Facebook',jour:'Ven 11',h:'18:00',txt:TPL.nouveaute,st:'À valider',vues:0,rx:0});S.valid.unshift({id:nid(),ag:'reseaux',type:'Publication Facebook',cible:'Page FANGNI AI · Ven 11 à 18:00',txt:TPL.nouveaute,st:'attente',k:'post',pid:id});log('reseaux','Brouillon de publication Facebook créé');
+  return `Brouillon prêt pour la page Facebook, vendredi 18:00 (meilleure heure d'engagement de la semaine). Il attend votre <a href="#validations">validation</a>. Cette semaine : +126 abonnés Facebook, +812 sur TikTok.`}
+ if(c.ag==='suivi')return `Novembre : <b>13,9 M GNF</b> de ventes (+10 % sur octobre). Pipeline ouvert : ${mgnf(S.prospects.filter(p=>p.etape!=='Gagné').reduce((a,p)=>a+p.val,0))}. Prévision décembre : <b>14,8 M GNF</b> (fourchette 13,6 à 16,0). <a href="#suivi">Voir le tableau de bord</a>.`;
+ if(c.ag==='paie')return `Votre abonnement Pro (350 000 GNF/mois) se renouvelle le 15 décembre. Je peux préparer le paiement par Orange Money, MTN MoMo ou PayCard via Djomy : <a href="#abonnement">payer maintenant</a>.`;
+ if(c.ag==='support'){const r=ragSearch(t);if(c.urg){S.tickets.unshift({id:nid(),cl:'Client (chat)',sujet:t.slice(0,60),urg:1,st:'Ouvert'});log('support','Ticket urgent créé et transmis à un humain')}
+  return (r.length?`D'après la base de connaissances : « ${esc(r[0].d.x)} » <span class="mut">(source : ${esc(r[0].d.t)})</span>`:`Je n'ai pas trouvé de réponse sûre dans la base.`)+(c.urg?` <br><b>Urgence détectée :</b> un ticket est créé et un membre de l'équipe est prévenu.`:'')}
+ return `Je n'ai pas bien compris. Je peux relancer des prospects, réserver un rendez-vous, rédiger un cahier des charges, répondre à une question client, publier sur Facebook ou TikTok, ou faire le bilan des ventes.`}
+function vAccueil(){
+ const ags=['vente','rdv','cdc','support','suivi','reseaux','vocal'];
+ return head('Orchestrateur','Un seul point d\'entrée : chaque message est classé (intention, urgence) puis confié au bon agent.')+
+ `<div class="hub"><div><div class="mut" style="margin-bottom:6px">Canaux entrants</div><div class="chan">${['WhatsApp','Facebook','TikTok','Email','Web','Voix'].map(c=>`<span class="pill">${c}</span>`).join('')}</div></div>
+ <div class="orch"><b>Orchestrateur</b><small>classification ML + règles</small></div>
+ <div><div class="mut" style="margin-bottom:6px">Agents</div><div class="ags">${ags.map(a=>`<span class="ag ${S.lastAg===a?'on':''}">${AG[a]}</span>`).join('')}</div></div></div>
+ <div class="two"><section class="panel chat"><div class="msgs" id="msgs">${S.chat.map(m=>m.w==='u'?`<div class="b u">${esc(m.t)}</div>`:`<div class="b">${m.tr?`<div class="tr">${m.tr.map((x,i)=>`<span class="pill ${i===1&&/haute/.test(x)?'red':i===2?'gold':''}">${esc(x)}</span>`).join('')}</div>`:''}${m.h||'<span class="dots"><i></i><i></i><i></i></span>'}</div>`).join('')}</div>
+ <div class="chips">${['Prépare un devis pour le restaurant Le Fouta','Réserve un rendez-vous jeudi','Publie quelque chose sur Facebook','Combien on a vendu ce mois ?','Mon site ne marche pas, c\'est urgent','Je veux un cahier des charges','Payer mon abonnement'].map(s=>`<button class="chip" data-act="say" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+ <form id="chatf" class="row" style="flex-wrap:nowrap"><input id="chatin" placeholder="Écrivez comme un client ou comme le gérant…" autocomplete="off"><button class="pri">Envoyer</button></form></section>
+ <aside class="panel"><h2>Activité des agents</h2><ul class="log">${S.log.map(l=>`<li><time>${l.t}</time><span><b>${AG[l.ag]}</b> · ${esc(l.x)}</span></li>`).join('')}</ul></aside></div>`}
+function say(t){if(!t.trim())return;S.chat.push({w:'u',t});const c=classify(t);const m={w:'a',tr:['Intention : '+c.int+' · '+c.conf,'Urgence : '+(c.urg?'haute':'normale'),c.ag==='orch'?'Orchestrateur':'Agent '+AG[c.ag]]};S.chat.push(m);render();
+ setTimeout(()=>{m.h=answer(t,c);if(c.ag!=='orch')S.lastAg=c.ag;log(c.ag,'Message traité : '+c.int);if(cur()==='accueil')render();else nav()},800)}
+
+/* ---------- vente ---------- */
+const relance=p=>`Bonjour ${p.nom.split(' ')[0]}, c'est l'équipe JeunesCodeurs. Suite à notre dernier échange (${p.der}), avez-vous pu regarder notre proposition pour ${p.ent} ? Je peux vous appeler cette semaine si vous le souhaitez.`;
+const LINES={Restauration:[['Application de commande (web + Android)',1,6500000],['Intégration paiement Orange Money / MTN MoMo',1,1200000],['Formation du personnel (2 h)',1,400000]],Santé:[['Système de prise de rendez-vous patients',1,5500000],['Rappels WhatsApp automatiques (12 mois)',12,150000],['Formation du personnel (2 h)',1,400000]],def:[['Site vitrine responsive',1,2500000],['Hébergement et nom de domaine (1 an)',1,600000],['Formation de prise en main (2 h)',1,400000]]};
+let dn=23;
+function mkDevis(p){const l=(LINES[p.sect]||LINES.def).map(x=>({d:x[0],q:x[1],pu:x[2]}));const ht=l.reduce((a,x)=>a+x.q*x.pu,0);return {ref:'DV-2026-0'+(++dn),l,ht,tva:ht*.18,total:ht*1.18,pid:p.id}}
+const devisTxt=(p,d)=>`Devis ${d.ref} pour ${p.ent}\n`+d.l.map(x=>`- ${x.d} : ${x.q} × ${gnf(x.pu)}`).join('\n')+`\nTotal HT : ${gnf(d.ht)} · TVA 18 % : ${gnf(d.tva)} · Total TTC : ${gnf(d.total)}`;
+function vVente(){const p=prospect(S.sel)||S.prospects[0];const sc=score(p);
+ const f=[['Interactions ('+p.inter+')',.35*p.inter],['Budget confirmé',p.budget?1.1:0],['Délai court',p.delai?.9:0],['Source : '+p.src,SRCW[p.src]||0]];
+ return head('Agent Vente','Trouve les prospects, les classe par score ML, prépare relances et devis. Rien ne part sans votre accord.')+
+ `<div class="row" style="margin-bottom:14px"><button class="pri" data-act="find">Trouver des prospects</button><span class="mut">Analyse les commentaires Facebook et TikTok et les messages entrants.</span></div>
+ <div class="two"><section class="panel"><h2>Prospects (${S.prospects.length})</h2><div class="scroll"><table class="stack"><thead><tr><th>Prospect</th><th>Étape</th><th class="num">Valeur</th><th>Score ML</th><th>Dernier contact</th></tr></thead><tbody>
+ ${[...S.prospects].sort((a,b)=>score(b)-score(a)).map(x=>{const s=score(x);return `<tr data-act="selp" data-id="${x.id}" class="${x.id===p.id?'sel':''}"><td><b>${esc(x.nom)}</b><br><span class="mut">${esc(x.ent)}</span></td><td><span class="pill ${x.etape==='Gagné'?'grn':''}">${x.etape}</span></td><td class="num">${mgnf(x.val)}</td><td><div class="row" style="flex-wrap:nowrap"><div class="bar ${s>=75?'hot':''}" style="flex:1"><i style="width:${s}%"></i></div><b class="num">${s}&nbsp;%</b></div></td><td class="mut">${esc(x.der)}</td></tr>`}).join('')}</tbody></table></div></section>
+ <aside class="grid"><section class="panel"><h2>${esc(p.nom)}</h2><p class="mut">${esc(p.ent)} · ${esc(p.sect)} · via ${esc(p.canal)}</p>
+ <p style="font:700 34px Sora,sans-serif;margin:8px 0">${sc}&nbsp;%<span class="mut" style="font:500 13px Inter;margin-left:8px">probabilité de signer</span></p>
+ <h3>Pourquoi ce score</h3>${f.map(([l,v])=>`<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><span style="flex:0 0 11em;font-size:13px">${esc(l)}</span><div class="bar ok" style="flex:1"><i style="width:${Math.min(100,v/3.2*100)}%"></i></div><span class="num mut">+${v.toFixed(2).replace('.',',')}</span></div>`).join('')}
+ <div class="row" style="margin-top:12px"><button data-act="rel" data-id="${p.id}">Préparer une relance</button><button data-act="dev" data-id="${p.id}">Générer un devis</button>
+ <select id="stage" data-id="${p.id}" style="width:auto">${STAGES.map(s=>`<option ${s===p.etape?'selected':''}>${s}</option>`).join('')}</select></div></section>
+ ${S.devis?`<section class="panel"><h2>Devis ${S.devis.ref}</h2><div class="scroll"><table><thead><tr><th>Désignation</th><th class="num">Qté</th><th class="num">Montant</th></tr></thead><tbody>${S.devis.l.map(x=>`<tr><td>${esc(x.d)}</td><td class="num">${x.q}</td><td class="num">${gnf(x.q*x.pu)}</td></tr>`).join('')}
+ <tr><td colspan="2">Total HT</td><td class="num">${gnf(S.devis.ht)}</td></tr><tr><td colspan="2">TVA 18 %</td><td class="num">${gnf(S.devis.tva)}</td></tr><tr><td colspan="2"><b>Total TTC</b></td><td class="num"><b>${gnf(S.devis.total)}</b></td></tr></tbody></table></div>
+ <div class="row" style="margin-top:10px"><button class="pri" data-act="devsend">Envoyer pour validation</button><button data-act="devx">Annuler</button></div></section>`:''}</aside></div>`}
+
+/* ---------- réseaux ---------- */
+const TPL={promo:"Votre commerce répond à vos clients même la nuit. FANGNI AI gère vos messages WhatsApp, vos rendez-vous et vos relances. Démo gratuite sur demande, abonnement Pro à 350 000 GNF/mois.",astuce:"Astuce du jour : répondez à un client en moins de 5 minutes et il ne part pas chez le voisin. FANGNI AI répond pour vous, en français et en soussou, et vous laisse valider les messages importants.",nouveaute:"Nouveau : parlez à FANGNI AI en soussou ! L'assistant vocal comprend vos clients, même ceux qui préfèrent ne pas écrire.",coulisses:"Dans les coulisses de JeunesCodeurs : à Conakry, nous testons chaque agent avec de vrais commerçants avant de le mettre en ligne."};
+const TONS={Chaleureux:'Bonjour la famille ! ',Professionnel:'',Énergique:'On y va ! '};
+function genPost(){const g=S.gen;let t=TONS[g.ton]+TPL[g.th];if(g.res==='TikTok')t="Script vidéo 20 s.\nPlan 1 : un commerçant reçoit un message à 23 h.\nPlan 2 : FANGNI AI répond tout seul.\nTexte : "+t;g.txt=t+'\n'+(g.res==='TikTok'?'#Guinée #Conakry #FANGNIAI #commerce':'#FANGNIAI #PME #Guinée')}
+function vReseaux(){const g=S.gen;if(!g.txt)genPost();
+ return head('Agent Réseaux sociaux','Gère les pages Facebook et TikTok de FANGNI AI : rédige, programme, répond aux commentaires.')+
+ `<div class="kpis" style="margin-bottom:16px"><div class="kpi"><span>Abonnés Facebook</span><b>2 418</b><em>+126 cette semaine</em></div><div class="kpi"><span>Abonnés TikTok</span><b>5 930</b><em>+812 cette semaine</em></div><div class="kpi"><span>Portée sur 7 jours</span><b>18 400</b><em>+22 %</em></div><div class="kpi"><span>Taux d'engagement</span><b>4,8 %</b><em>+0,6 pt</em></div></div>
+ <div class="half"><section class="panel"><h2>Nouvelle publication</h2><div class="half" style="gap:10px"><div><label for="gres">Réseau</label><select id="gres">${['Facebook','TikTok'].map(x=>`<option ${x===g.res?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div><label for="gth">Thème</label><select id="gth">${[['promo','Promotion'],['astuce','Astuce'],['nouveaute','Nouveauté'],['coulisses','Coulisses']].map(([k,l])=>`<option value="${k}" ${k===g.th?'selected':''}>${l}</option>`).join('')}</select></div>
+ <div><label for="gton">Ton</label><select id="gton">${Object.keys(TONS).map(x=>`<option ${x===g.ton?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div><label for="gjour">Date</label><div class="row" style="flex-wrap:nowrap"><select id="gjour">${DAYS.slice(TODAY).map(x=>`<option ${x===g.jour?'selected':''}>${x}</option>`).join('')}</select><select id="gh">${['12:00','18:00','19:30','21:00'].map(x=>`<option ${x===g.h?'selected':''}>${x}</option>`).join('')}</select></div></div></div>
+ <label for="gtxt" style="margin-top:10px">Texte proposé par l'agent (modifiable)</label><textarea id="gtxt" rows="6">${esc(g.txt)}</textarea>
+ <div class="row" style="margin-top:10px"><button data-act="regen">Régénérer</button><button class="pri" data-act="prog">Programmer (après validation)</button></div></section>
+ <section class="panel"><h2>Calendrier de la semaine</h2>${S.posts.map(p=>`<div class="item"><div class="row" style="justify-content:space-between"><b>${p.res} · ${p.jour} à ${p.h}</b><span class="pill ${p.st==='Publié'?'grn':p.st==='À valider'?'gold':''}">${p.st}</span></div><p style="margin:6px 0">${esc(p.txt)}</p>${p.vues?`<span class="mut">${p.vues.toLocaleString('fr-FR')} vues · ${p.rx} réactions</span>`:''}</div>`).join('')}</section></div>
+ <section class="panel" style="margin-top:16px"><h2>Commentaires classés par l'IA</h2>${S.comments.map(c=>`<div class="item"><div class="row"><b>${esc(c.aut)}</b><span class="pill">${c.res}</span><span class="pill ${c.urg?'red':'gold'}">${c.int}${c.urg?' · urgent':''}</span><span class="pill ${c.st==='Répondu'?'grn':''}">${c.st}</span></div><p style="margin:6px 0">« ${esc(c.txt)} »</p><p class="mut" style="margin:0 0 8px">Réponse proposée : ${esc(c.rep)}</p>${c.st!=='Répondu'?`<button class="sm pri" data-act="crep" data-id="${c.id}">Valider et répondre</button>`:''}</div>`).join('')}</section>`}
+
+/* ---------- rendez-vous ---------- */
+function vRdv(){const s=S.slot;
+ return head('Agent Rendez-vous','Agenda synchronisé avec Google Calendar (simulé). Rappels WhatsApp la veille et 2 h avant.')+
+ (s?`<section class="panel" style="margin-bottom:16px"><h2>Réserver ${DAYS[s.j]} déc. à ${s.h}</h2><form id="rdvf" class="half" style="gap:10px"><div><label for="rcl">Client</label><select id="rcl">${S.prospects.map(p=>`<option>${esc(p.nom)}</option>`).join('')}</select></div><div><label for="robj">Objet</label><input id="robj" value="Démo FANGNI AI"></div><div class="row"><button class="pri">Réserver et programmer le rappel</button><button type="button" data-act="slotx">Annuler</button></div></form></section>`:'')+
+ `<div class="two"><section class="panel"><h2>Semaine du 7 au 11 décembre</h2><div class="scroll"><div class="week"><div></div>${DAYS.map((d,i)=>`<div class="h ${i===TODAY?'today':''}">${d}</div>`).join('')}
+ ${HOURS.map(h=>`<div class="t">${h}</div>`+DAYS.map((d,j)=>{const r=S.rdv.find(x=>x.j===j&&x.h===h);return r?`<button class="slot bk" data-act="rdvx" data-id="${r.id}" title="Annuler ce rendez-vous"><b>${esc(r.cl)}</b>${esc(r.obj)}</button>`:h==='12:00'||h==='13:00'?`<div class="slot" style="border:0"></div>`:`<button class="slot" data-act="slot" data-j="${j}" data-h="${h}" ${j<TODAY?'disabled':''}>${j<TODAY?'':'+ libre'}</button>`}).join('')).join('')}</div></div><p class="note">Pause déjeuner bloquée de 12 h à 14 h. Cliquez un créneau libre pour réserver, un rendez-vous pour l'annuler.</p></section>
+ <aside class="panel"><h2>Rappels programmés</h2>${[...S.rdv].sort((a,b)=>a.j-b.j||a.h.localeCompare(b.h)).map(r=>`<div class="item"><b>${DAYS[r.j]} déc. · ${r.h}</b><br>${esc(r.cl)} · ${esc(r.obj)}<br><span class="pill ${r.rap==='Envoyé'?'grn':''}">${esc(r.rap)}</span></div>`).join('')}</aside></div>`}
+
+/* ---------- cahier des charges ---------- */
+const QS=[['Nom du projet et du client',[]],['Objectif principal',[]],['Public cible',['Clients du quartier','Étudiants','Entreprises','Familles']],['Fonctionnalités clés',['Menu en ligne','Commande','Paiement Orange Money','Livraison','Avis clients','Notifications WhatsApp']],['Plateformes',['Web','Android','iOS','WhatsApp']],['Délai souhaité',['1 mois','2 mois','3 mois']],['Budget',['Moins de 5 M GNF','5 à 15 M GNF','Plus de 15 M GNF']],['Contraintes',['Connexion lente','Usage surtout mobile','Interface en soussou','Hors ligne']]];
+const HINT=['Ex. : Site vitrine pour la Boutique Kadi Mode','Que doit permettre le projet ?','Qui va l\'utiliser ?','Choisissez ou écrivez les fonctions indispensables','Où le projet doit-il fonctionner ?','Pour quand ?','Fourchette envisagée','Limites techniques ou d\'usage'];
+function cdcDoc(){const a=S.cdc.ans,nf=a[3].split(',').filter(x=>x.trim()).length||3;const w1=3+nf,w2=w1+3;
+ return [['1. Contexte',a[0]],['2. Objectif',a[1]],['3. Public cible',a[2]],['4. Fonctionnalités',a[3].split(',').map(x=>'- '+x.trim()).join('\n')],['5. Plateformes',a[4]],['6. Planning',a[5]+`\nEstimation de l'agent : ${w1} à ${w2} semaines (${nf} fonctionnalités).`],['7. Budget',a[6]],['8. Contraintes',a[7]],['9. Validation','Document à relire et valider par le client et par JeunesCodeurs avant le début des travaux.']]}
+function vCdc(){const c=S.cdc;
+ if(c.done){const d=cdcDoc();return head('Agent Cahier des charges','Document généré à partir du dialogue. Relisez-le, puis exportez.')+
+  `<div class="row" style="margin-bottom:14px"><button class="pri" data-act="exp" data-f="PDF">Exporter en PDF</button><button data-act="exp" data-f="Word">Exporter en Word</button><button data-act="copycdc">Copier le texte</button><button data-act="cdcback">Modifier les réponses</button></div>
+  <article class="doc"><h2>Cahier des charges · ${esc(c.ans[0])}</h2><p class="mut">Rédigé par FANGNI AI pour JeunesCodeurs · version 0.1 · 9 décembre 2026</p>${d.map(([h,t])=>`<h3>${h}</h3><p>${esc(t||'À compléter')}</p>`).join('')}</article>`}
+ const q=QS[c.step];
+ return head('Agent Cahier des charges','Dialogue guidé, une question à la fois. L\'agent reformule et propose des réponses types.')+
+ `<div class="two"><section class="panel"><div class="steps">${QS.map((_,i)=>`<i class="${i<=c.step?'d':''}"></i>`).join('')}</div><p class="mut">Question ${c.step+1} sur ${QS.length}</p><h2 style="font-size:22px">${q[0]}</h2>
+ ${q[1].length?`<div class="chips" style="margin-bottom:10px">${q[1].map(x=>`<button class="chip ${c.ans[c.step].includes(x)?'on':''}" data-act="cchip" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
+ <label for="cans">Votre réponse</label><textarea id="cans" placeholder="${esc(HINT[c.step])}">${esc(c.ans[c.step])}</textarea>
+ <div class="row" style="margin-top:10px">${c.step?'<button data-act="cprev">Précédent</button>':''}<button class="pri" data-act="cnext">${c.step===QS.length-1?'Générer le document':'Suivant'}</button></div></section>
+ <aside class="panel"><h2>Déjà répondu</h2>${QS.map((x,i)=>c.ans[i]?`<div class="item"><b>${x[0]}</b><br><span class="mut">${esc(c.ans[i])}</span></div>`:'').join('')||'<p class="empty">Rien pour l\'instant.</p>'}</aside></div>`}
+
+/* ---------- support ---------- */
+function vSupport(){const r=S.rag;
+ return head('Agent Support','Répond aux clients à partir de votre base de connaissances (RAG) et cite ses sources.')+
+ `<div class="two"><section class="panel"><form id="ragf" class="row" style="flex-wrap:nowrap"><input id="ragq" placeholder="Question d'un client…" value="${r?esc(r.q):''}"><button class="pri">Demander</button></form>
+ <div class="chips" style="margin:10px 0">${['Comment je peux payer ?','Mon site sera prêt quand ?','Vous êtes ouverts le samedi ?','Mon application a un bug'].map(s=>`<button class="chip" data-act="ask" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+ ${r?(r.res.length?`<div class="item"><h3>Réponse envoyée au client</h3><p>${esc(r.res[0].d.x)}</p></div><h3>Passages retrouvés</h3>${r.res.map(x=>`<div class="item"><div class="row"><b>${esc(x.d.t)}</b><span class="pill">pertinence ${Math.min(99,60+x.sc*13)} %</span></div><p class="mut" style="margin:6px 0 0">${esc(x.d.x)}</p></div>`).join('')}`:`<div class="item"><b>Pas de réponse fiable.</b><p class="mut">La question est transmise à un humain plutôt que d'inventer une réponse.</p></div>`):'<p class="empty">Posez une question pour voir la recherche dans la base.</p>'}</section>
+ <aside class="grid"><section class="panel"><h2>Tickets</h2>${S.tickets.map(t=>`<div class="item"><div class="row"><b>${esc(t.cl)}</b>${t.urg?'<span class="pill red">urgent</span>':''}<span class="pill">${t.st}</span></div><span class="mut">${esc(t.sujet)}</span></div>`).join('')}</section>
+ <section class="panel"><h2>Base de connaissances</h2>${S.kb.map(d=>`<div class="mut" style="padding:4px 0">${esc(d.t)}</div>`).join('')}</section></aside></div>`}
+
+/* ---------- suivi ---------- */
+const HIST=[['avr.',8.2],['mai',9.1],['juin',8.7],['juil.',10.4],['août',11.2],['sept.',10.8],['oct.',12.6],['nov.',13.9]];
+const FC=[['déc.',14.8,1.2],['janv.',15.6,1.8],['févr.',16.1,2.4]];
+const INTENTS=[['Demande de prix',34],['Prise de rendez-vous',22],['Support',18],['Intérêt d\'achat',12],['Réclamation',9],['Autre',5]];
+function vSuivi(){const open=S.prospects.filter(p=>p.etape!=='Gagné');
+ return head('Agent Suivi','Tableau de bord des ventes, du pipeline et de l\'activité des agents.')+
+ `<div class="kpis" style="margin-bottom:16px"><div class="kpi"><span>Ventes de novembre</span><b>13,9 M GNF</b><em>+10 % sur octobre</em></div><div class="kpi"><span>Pipeline ouvert</span><b>${mgnf(open.reduce((a,p)=>a+p.val,0))}</b><span>${open.length} prospects</span></div><div class="kpi"><span>Taux de conversion</span><b>18 %</b><em>+3 pts</em></div><div class="kpi"><span>Rendez-vous cette semaine</span><b>${S.rdv.length}</b><span>rappels automatiques</span></div><div class="kpi"><span>Messages traités par l'IA</span><b>1 284</b><span>86 % sans intervention</span></div></div>
+ <div class="two"><section class="panel"><h2>Les ventes devraient atteindre 14,8 M GNF en décembre</h2><div class="fig"><svg id="fc" role="img" aria-label="Ventes mensuelles d'avril à novembre et prévision jusqu'en février"></svg></div><p class="note">Modèle de prévision v1.1. Zone claire : fourchette probable.</p></section>
+ <section class="panel"><h2>Pipeline par étape</h2>${STAGES.map(s=>{const ps=S.prospects.filter(p=>p.etape===s),v=ps.reduce((a,p)=>a+p.val,0);return `<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><span>${s} <span class="mut">(${ps.length})</span></span><b class="num">${mgnf(v)}</b></div><div class="bar ${s==='Gagné'?'ok':''}"><i style="width:${v/9e6*100}%"></i></div></div>`}).join('')}</section></div>
+ <div class="half" style="margin-top:16px"><section class="panel"><h2>Ce que demandent vos clients</h2>${INTENTS.map(([l,v])=>`<div class="row" style="flex-wrap:nowrap;margin-bottom:8px"><span style="flex:0 0 11em">${l}</span><div class="bar ${l==='Réclamation'?'hot':''}" style="flex:1"><i style="width:${v/34*100}%"></i></div><b class="num" style="width:3em">${v}&nbsp;%</b></div>`).join('')}<p class="note">Classification d'intention sur les 1 284 messages du mois.</p></section>
+ <section class="panel"><h2>Rapport hebdomadaire</h2><p id="rep">Semaine du 7 décembre : 3 publications, +938 abonnés, ${S.rdv.length} rendez-vous, 2 devis en cours. Priorité : conclure avec Ibrahima Sylla (Clinique Espoir, 9 M GNF) et traiter la réclamation de Sékou C. avant ce soir.</p><button data-act="copyrep">Copier le rapport</button></section></div>`}
+function drawFc(){const s=$('fc');if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;const L=40,R=W<520?14:50,T=16,B=28;const all=[...HIST.map(d=>[d[0],d[1],0]),...FC];const n=all.length;
+ const x=i=>L+i*(W-L-R)/(n-1),y=v=>T+(H-T-B)*(1-v/20);const hp=HIST.map((d,i)=>`${x(i)},${y(d[1])}`).join(' ');
+ const k=HIST.length-1,band=[[k,HIST[k][1],0],...FC.map((d,i)=>[k+1+i,d[1],d[2]])];
+ const up=band.map(([i,v,e])=>`${x(i)},${y(v+e)}`),dn=band.slice().reverse().map(([i,v,e])=>`${x(i)},${y(v-e)}`);
+ let g=[0,5,10,15,20].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('');
+ g+=all.map((d,i)=>W<520&&i%2?'':`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${d[0]}</text>`).join('');
+ g+=`<polygon points="${up.concat(dn).join(' ')}" fill="var(--gold)" opacity=".18"/><polyline points="${hp}" fill="none" stroke="var(--ink)" stroke-width="2.5"/><polyline points="${band.map(([i,v])=>`${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-dasharray="6 5"/>`;
+ g+=HIST.map((d,i)=>`<circle cx="${x(i)}" cy="${y(d[1])}" r="3" fill="var(--ink)"/>`).join('')+`<circle cx="${x(k+1)}" cy="${y(14.8)}" r="5" fill="var(--gold)"/><text x="${x(k+1)}" y="${y(14.8)-12}" text-anchor="middle" style="fill:var(--ink);font-weight:600">14,8</text><text x="${L+4}" y="${T+10}">M GNF</text>`;
+ s.innerHTML=g}
+
+/* ---------- vocal ---------- */
+const VS=[
+ {lang:'fr',said:'Bonjour, je voudrais un rendez-vous jeudi pour une démonstration.',int:'prise de rendez-vous',ag:'rdv',rep:'Jeudi 10 décembre à 16 h est libre. Je vous le réserve et je vous rappelle la veille par WhatsApp.'},
+ {lang:'fr',said:'Mon site ne s\'affiche plus depuis ce matin, c\'est urgent.',int:'support · urgence haute',ag:'support',rep:'Je suis désolé. J\'ai ouvert un ticket urgent et prévenu un technicien, il vous rappelle dans l\'heure.'},
+ {lang:'sus',said:'Combien coûte l\'abonnement, et puis-je payer avec Orange Money ?',int:'paiement abonnement',ag:'paie',rep:'L\'abonnement Pro coûte 350 000 GNF par mois. Oui, le paiement Orange Money est accepté, je vous envoie le lien.'}];
+function vVocal(){const v=S.vocal,list=VS.filter(x=>x.lang===v.lang),smp=list[v.sample%list.length];
+ return head('Assistant vocal','Le client parle, FANGNI AI transcrit, comprend, agit et répond à voix haute, en français ou en soussou.')+
+ `<div class="two"><section class="panel"><div class="row" style="margin-bottom:12px"><button class="chip ${v.lang==='fr'?'on':''}" data-act="lang" data-l="fr">Français</button><button class="chip ${v.lang==='sus'?'on':''}" data-act="lang" data-l="sus">Soussou</button></div>
+ <div class="wave ${v.phase===1?'go':''}">${Array.from({length:28},(_,i)=>`<i style="animation-delay:${(i*.07%0.8).toFixed(2)}s;height:${v.phase===1?12:8+((i*37)%30)}px"></i>`).join('')}</div>
+ <div class="row" style="justify-content:center;margin:10px 0"><button class="pri" data-act="speak" ${v.phase===1?'disabled':''}>${v.phase===1?'Écoute…':'Simuler un appel'}</button><button data-act="nextvs">Autre exemple</button></div>
+ ${v.phase===2?`<div class="item"><h3>Transcription${v.lang==='sus'?' (soussou, traduite en français)':''}</h3><p>« ${esc(smp.said)} »</p><div class="row"><span class="pill gold">Intention : ${esc(smp.int)}</span><span class="pill">Agent ${AG[smp.ag]}</span></div></div><div class="item"><h3>Réponse vocale${v.lang==='sus'?' (prononcée en soussou)':''}</h3><p>${esc(smp.rep)}</p></div>`:'<p class="empty">Appuyez sur « Simuler un appel » pour écouter un client.</p>'}
+ <p class="note">Le micro n'est pas utilisé dans cette maquette : les appels sont des exemples écrits. Les phrases soussou sont montrées traduites, en attendant le test de faisabilité.</p></section>
+ <aside class="panel"><h2>Chaîne de traitement</h2>${['Réception de l\'appel ou du message vocal WhatsApp','Reconnaissance vocale (français / soussou)','Classification d\'intention et d\'urgence','Action par l\'agent concerné','Synthèse vocale de la réponse'].map((x,i)=>`<div class="pstep ${v.phase===2||(v.phase===1&&i<2)?'d':''}"><i></i>${x}</div>`).join('')}</aside></div>`}
+
+/* ---------- validations ---------- */
+function vValid(){const p=pending(),done=S.valid.filter(v=>v.st!=='attente');
+ return head('Validations','Toute action sensible attend votre accord : envoi de message, publication, devis, paiement.')+
+ `<div class="two"><section class="panel"><h2>En attente (${p.length})</h2>${p.length?p.map(v=>`<div class="item"><div class="row"><b>${esc(v.type)}</b><span class="pill gold">Agent ${AG[v.ag]}</span><span class="mut">${esc(v.cible)}</span></div><textarea id="vt${v.id}" rows="4" style="margin:8px 0">${esc(v.txt)}</textarea><div class="row"><button class="pri sm" data-act="ok" data-id="${v.id}">Approuver et envoyer</button><button class="sm dng" data-act="no" data-id="${v.id}">Refuser</button></div></div>`).join(''):'<p class="empty">Rien à valider. Les agents attendent de nouvelles tâches.</p>'}</section>
+ <aside class="panel"><h2>Historique</h2>${done.length?done.map(v=>`<div class="item"><div class="row"><b>${esc(v.type)}</b><span class="pill ${v.st==='approuvé'?'grn':'red'}">${v.st}</span></div><span class="mut">${esc(v.cible)}</span></div>`).join(''):'<p class="empty">Aucune décision pour l\'instant.</p>'}</aside></div>`}
+function decide(id,ok){const v=S.valid.find(x=>x.id===id);if(!v)return;const ta=$('vt'+id);if(ta)v.txt=ta.value;v.st=ok?'approuvé':'refusé';
+ if(ok){if(v.k==='post'){const p=S.posts.find(x=>x.id===v.pid);if(p)p.st='Programmé';else S.posts.push({id:v.pid,res:'TikTok',jour:'Ven 11',h:'19:00',txt:v.txt,st:'Programmé',vues:0,rx:0})}
+  if(v.k==='devis'){const p=prospect(v.pid);if(p)p.etape='Devis envoyé'}
+  log(v.ag,v.type+' approuvé : '+v.cible+' (envoi simulé)');toast(v.type+' approuvé. Envoi simulé.')}
+ else{if(v.k==='post'){const p=S.posts.find(x=>x.id===v.pid);if(p)p.st='Refusé'}log(v.ag,v.type+' refusé');toast('Action refusée, rien n\'a été envoyé.')}render()}
+
+/* ---------- modèles ---------- */
+function vModeles(){const c=S.cand;
+ return head('Modèles IA','Les modèles apprennent de vos données. Chaque nouvelle version attend votre validation avant la mise en production.')+
+ `<section class="panel"><div class="scroll"><table class="stack"><thead><tr><th>Modèle</th><th>Version</th><th>Performance</th><th>Données</th><th>Statut</th><th></th></tr></thead><tbody>${S.models.map(m=>`<tr><td><b>${m.n}</b></td><td>${m.v}</td><td>${m.m}</td><td class="mut">${m.data}</td><td><span class="pill grn">${m.st}</span></td><td><button class="sm" data-act="train" data-id="${m.id}" ${c?'disabled':''}>Réentraîner</button></td></tr>`).join('')}</tbody></table></div></section>
+ ${c?`<section class="panel" style="margin-top:16px"><h2>Nouvelle version candidate : ${c.n} ${c.v}</h2>${c.ready?`<div class="half"><div class="item"><b>Actuelle ${c.old}</b><p class="mut">${c.oldm}</p></div><div class="item"><b>Candidate ${c.v}</b><p>${c.newm}</p></div></div><p>Entraînée sur ${c.data}. Testée sur 20 % des données mises de côté.</p><div class="row"><button class="pri" data-act="deploy">Mettre en production</button><button data-act="reject">Garder l'ancienne version</button></div>`:`<div class="pstep w"><i></i>Entraînement en cours sur les données de la semaine…</div>`}</section>`:''}
+ <p class="note">Démarrage à froid : règles et LLM au début, puis modèles maison entraînés sur vos échanges réels.</p>`}
+
+/* ---------- abonnement ---------- */
+function vAbo(){const p=S.pay;
+ return head('Abonnement','Paiement mobile via Djomy : Orange Money, MTN MoMo ou carte PayCard.')+
+ `<div class="half"><section class="plan"><h2>Offre Pro</h2><div class="price">350 000 GNF<span class="mut" style="font:500 14px Inter"> / mois</span></div><ul><li>Tous les agents : Vente, Rendez-vous, Cahier des charges, Support, Suivi, Réseaux sociaux</li><li>Assistant vocal français et soussou</li><li>Validation humaine des actions sensibles</li><li>Tableau de bord et rapports hebdomadaires</li></ul><p class="mut">Prochain renouvellement : 15 décembre 2026</p></section>
+ <section class="panel"><h2>Payer le mois de décembre</h2>${p.phase===0?`<form id="payf"><div class="chips" style="margin-bottom:12px">${['Orange Money','MTN MoMo','PayCard'].map(m=>`<button type="button" class="chip ${m===p.m?'on':''}" data-act="pm" data-m="${m}">${m}</button>`).join('')}</div>
+ <label for="ptel">${p.m==='PayCard'?'Numéro de carte PayCard (fictif)':'Numéro de téléphone (fictif)'}</label><input id="ptel" inputmode="numeric" value="${esc(p.tel)}"><p class="note">Simulation : aucune donnée n'est transmise et aucun paiement n'est réel.</p><button class="pri" style="margin-top:8px">Payer 350 000 GNF</button></form>`:
+ ['Demande envoyée à Djomy',p.m==='PayCard'?'Confirmation de la carte':'Confirmation par le client sur son téléphone','Paiement confirmé, reçu envoyé par WhatsApp'].map((x,i)=>`<div class="pstep ${p.phase>i+1?'d':p.phase===i+1?'w':''}"><i></i>${x}</div>`).join('')+(p.phase>3?'<button data-act="payx" style="margin-top:8px">Terminé</button>':'')}</section></div>
+ <section class="panel" style="margin-top:16px"><h2>Factures</h2><div class="scroll"><table class="stack"><thead><tr><th>Numéro</th><th>Date</th><th>Moyen</th><th class="num">Montant</th></tr></thead><tbody>${S.factures.map(f=>`<tr><td>${f.n}</td><td>${f.d}</td><td>${f.m}</td><td class="num">${gnf(f.v)}</td></tr>`).join('')}</tbody></table></div></section>`}
+
+/* ---------- render & events ---------- */
+const R={accueil:vAccueil,reseaux:vReseaux,vente:vVente,rdv:vRdv,cdc:vCdc,support:vSupport,suivi:vSuivi,vocal:vVocal,validations:vValid,modeles:vModeles,abonnement:vAbo};
+let ro=null;
+function render(){nav();if(ro){ro.disconnect();ro=null}const m=$('main');const st=m.scrollTop;m.innerHTML=R[cur()]();m.scrollTop=st;
+ const ms=$('msgs');if(ms)ms.scrollTop=ms.scrollHeight;const fc=$('fc');if(fc){ro=new ResizeObserver(drawFc);ro.observe(fc)}}
+window.addEventListener('hashchange',()=>{$('main').scrollTop=0;render()});
+const A={
+ say:b=>say(b.dataset.t),
+ selp:b=>{S.sel=+b.dataset.id;S.devis=null;render()},
+ rel:b=>{const p=prospect(+b.dataset.id);S.valid.unshift({id:nid(),ag:'vente',type:'Relance WhatsApp',cible:p.nom,txt:relance(p),st:'attente',k:'msg'});log('vente','Relance préparée pour '+p.nom);toast('Relance prête : à valider dans Validations.');render()},
+ dev:b=>{S.devis=mkDevis(prospect(+b.dataset.id));render()},
+ devx:()=>{S.devis=null;render()},
+ devsend:()=>{const d=S.devis,p=prospect(d.pid);S.valid.unshift({id:nid(),ag:'vente',type:'Envoi de devis',cible:p.nom+' · '+d.ref,txt:devisTxt(p,d),st:'attente',k:'devis',pid:p.id});log('vente','Devis '+d.ref+' en attente de validation');S.devis=null;toast('Devis envoyé en validation.');render()},
+ find:()=>{if(S.prospects.some(p=>p.id===8)){toast('Aucun nouveau prospect depuis la dernière analyse.');return}S.prospects.push({id:8,nom:'Abdoulaye Barry',ent:'Boutique Barry Tissus',sect:'Commerce',canal:'Facebook',etape:'Nouveau',val:2500000,inter:2,budget:1,delai:0,src:'Facebook',der:"aujourd'hui"});log('vente','Nouveau prospect détecté dans un commentaire Facebook : Abdoulaye Barry');S.sel=8;toast('1 nouveau prospect trouvé : Abdoulaye Barry (commentaire Facebook).');render()},
+ regen:()=>{readGen();const k=Object.keys(TPL);S.gen.th=k[(k.indexOf(S.gen.th)+1)%k.length];genPost();render()},
+ prog:()=>{readGen();const g=S.gen,id=nid();g.txt=$('gtxt').value;S.posts.push({id,res:g.res,jour:g.jour,h:g.h,txt:g.txt,st:'À valider',vues:0,rx:0});S.valid.unshift({id:nid(),ag:'reseaux',type:'Publication '+g.res,cible:'Page FANGNI AI · '+g.jour+' à '+g.h,txt:g.txt,st:'attente',k:'post',pid:id});log('reseaux','Publication '+g.res+' en attente de validation');g.txt='';toast('Publication envoyée en validation.');render()},
+ crep:b=>{const c=S.comments.find(x=>x.id===+b.dataset.id);c.st='Répondu';log('reseaux','Réponse publiée à '+c.aut+(c.urg?' et ticket urgent ouvert':''));toast('Réponse publiée (simulé).');render()},
+ slot:b=>{S.slot={j:+b.dataset.j,h:b.dataset.h};render()},
+ slotx:()=>{S.slot=null;render()},
+ rdvx:b=>{const r=S.rdv.find(x=>x.id===+b.dataset.id);S.rdv=S.rdv.filter(x=>x!==r);log('rdv','Rendez-vous annulé : '+r.cl+', message d\'excuse préparé');toast('Rendez-vous annulé.');render()},
+ cchip:b=>{const c=S.cdc,t=b.dataset.t;let a=$('cans').value.split(',').map(x=>x.trim()).filter(Boolean);a=a.includes(t)?a.filter(x=>x!==t):[...a,t];c.ans[c.step]=a.join(', ');render()},
+ cnext:()=>{const c=S.cdc;c.ans[c.step]=$('cans').value.trim();if(!c.ans[c.step]){toast('Répondez ou choisissez une proposition pour continuer.');return}if(c.step<QS.length-1)c.step++;else{c.done=true;log('cdc','Cahier des charges généré : '+c.ans[0])}render()},
+ cprev:()=>{const c=S.cdc;c.ans[c.step]=$('cans').value.trim();c.step--;render()},
+ cdcback:()=>{S.cdc.done=false;render()},
+ exp:b=>toast('Export '+b.dataset.f+' simulé. Dans l\'application, le fichier se télécharge.'),
+ copycdc:()=>copy(cdcDoc().map(([h,t])=>h+'\n'+t).join('\n\n')),
+ copyrep:()=>copy($('rep').textContent),
+ ask:b=>{rag(b.dataset.t)},
+ lang:b=>{S.vocal={lang:b.dataset.l,phase:0,sample:0};render()},
+ nextvs:()=>{S.vocal.sample++;S.vocal.phase=0;render()},
+ speak:()=>{const v=S.vocal;v.phase=1;render();setTimeout(()=>{v.phase=2;const l=VS.filter(x=>x.lang===v.lang),s=l[v.sample%l.length];log(s.ag,'Appel vocal ('+(v.lang==='fr'?'français':'soussou')+') : '+s.int);if(s.ag==='support')S.tickets.unshift({id:nid(),cl:'Appel vocal',sujet:'Site inaccessible',urg:1,st:'Ouvert'});if(cur()==='vocal')render()},2000)},
+ ok:b=>decide(+b.dataset.id,true),
+ no:b=>decide(+b.dataset.id,false),
+ train:b=>{const m=S.models.find(x=>x.id===b.dataset.id);const nv='v'+(parseFloat(m.v.slice(1))+.1).toFixed(1);const NM={score:'AUC 0,84',prev:'Erreur moyenne 6,8 %',intent:'Précision 91 %'};S.cand={id:m.id,n:m.n,v:nv,old:m.v,oldm:m.m,newm:NM[m.id],data:m.data.replace(/^\d[\d\s]*/,x=>(parseInt(x.replace(/\s/g,''))+57).toLocaleString('fr-FR')+' '),ready:false};render();setTimeout(()=>{if(S.cand){S.cand.ready=true;if(cur()==='modeles')render()}},1800)},
+ deploy:()=>{const c=S.cand,m=S.models.find(x=>x.id===c.id);m.v=c.v;m.m=c.newm;m.data=c.data;log('suivi','Modèle '+c.n+' '+c.v+' mis en production après validation');S.cand=null;toast('Nouvelle version en production.');render()},
+ reject:()=>{S.cand=null;toast('Version candidate écartée.');render()},
+ pm:b=>{S.pay.m=b.dataset.m;render()},
+ payx:()=>{S.pay.phase=0;render()}
+};
+function readGen(){const g=S.gen;if(!$('gres'))return;g.res=$('gres').value;g.th=$('gth').value;g.ton=$('gton').value;g.jour=$('gjour').value;g.h=$('gh').value}
+function rag(q){S.rag={q,res:ragSearch(q)};log('support','Question traitée : '+q);render()}
+function copy(t){navigator.clipboard?.writeText(t).then(()=>toast('Texte copié.'),()=>toast('Copie refusée par le navigateur.'))??toast('Copie indisponible.')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){e.preventDefault();A[b.dataset.act](b)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='stage'){const p=prospect(+t.dataset.id);p.etape=t.value;log('vente',p.nom+' passe à l\'étape '+t.value);render()}
+ if(['gres','gth','gton'].includes(t.id)){readGen();S.gen.txt='';genPost();render()}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+ if(f.id==='chatf'){const i=$('chatin');const v=i.value;i.value='';say(v)}
+ if(f.id==='ragf')rag($('ragq').value);
+ if(f.id==='rdvf'){const s=S.slot;S.rdv.push({id:nid(),j:s.j,h:s.h,cl:$('rcl').value,obj:$('robj').value||'Rendez-vous',rap:'Programmé : veille + 2 h avant'});log('rdv','Rendez-vous '+DAYS[s.j]+' '+s.h+' réservé avec '+$('rcl').value);S.slot=null;toast('Rendez-vous réservé, rappel WhatsApp programmé.');render()}
+ if(f.id==='payf'){const t=$('ptel').value.replace(/\s/g,'');if(!/^\d{8,16}$/.test(t)){toast('Numéro invalide : chiffres uniquement.');return}S.pay.tel=$('ptel').value;S.pay.phase=1;render();
+  [2,3,4].forEach((ph,i)=>setTimeout(()=>{S.pay.phase=ph;if(ph===4){S.factures.unshift({n:'F-2026-0'+(14+S.factures.length),d:'9 déc. 2026',m:S.pay.m,v:350000});log('paie','Paiement de 350 000 GNF confirmé via '+S.pay.m+' (simulé)')}if(cur()==='abonnement')render();else nav()},1300*(i+1)))}});
+render();
+}
+</script>
+</body>
+</html>
