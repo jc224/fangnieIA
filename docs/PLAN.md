@@ -38,7 +38,7 @@ Les identifiants entre crochets renvoient aux exigences du cahier des charges (`
 - Écrans non développés : composant `ComingSoon` dans le même style.
 - Tests vitest des composants partagés.
 - **Critère de fin** : rendu visuellement identique à la simulation sur ordinateur et sur téléphone (comparaison côte à côte) ; page d'accueil < 300 Ko compressés.
-- [ ] Terminé
+- [x] Terminé
 
 ### Étape 0.4 — Authentification et équipe [AD-1, AD-2]
 - Connexion par numéro de téléphone + code à usage unique (OTP) envoyé par WhatsApp ; en `CONNECTORS_MODE=fake`, le code est écrit dans les journaux.

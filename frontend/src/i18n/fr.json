@@ -62,6 +62,23 @@
     }
   },
   "comingSoon": "Bientôt disponible",
+  "login": {
+    "title": "Connexion",
+    "phone": "Numéro de téléphone",
+    "phoneHelp": "Un code à 6 chiffres vous sera envoyé par WhatsApp.",
+    "requestCode": "Recevoir le code",
+    "code": "Code reçu",
+    "codeHelp": "Si ce numéro a un compte, un code valable 5 minutes vient d'être envoyé.",
+    "submit": "Se connecter",
+    "changePhone": "Changer de numéro",
+    "logout": "Se déconnecter",
+    "errors": {
+      "invalidPhone": "Numéro invalide.",
+      "invalidCode": "Code incorrect ou expiré.",
+      "tooManyCodes": "Trop de codes demandés. Réessayez dans une heure.",
+      "unavailable": "Connexion impossible pour le moment. Réessayez."
+    }
+  },
   "theme": { "dark": "Mode sombre", "light": "Mode clair" },
   "health": {
     "ok": "Service disponible",

@@ -1,14 +1,19 @@
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from uuid import UUID, uuid4
 
 import pytest
 from alembic import command
 from alembic.config import Config
+from httpx import ASGITransport, AsyncClient
 
 from app.config import get_settings
-from app.db import get_engine
-from app.models import Tenant
+from app.core import security
+from app.core.security import get_redis
+from app.db import get_engine, global_session
+from app.deps import CSRF_HEADER, SESSION_COOKIE
+from app.main import create_app
+from app.models import AppUser, Membership, Tenant
 
 TEST_DATABASES = {
     "DATABASE_URL": "postgresql+asyncpg://fangni_app:change_me@localhost:5433/fangni_test",
@@ -19,6 +24,10 @@ TEST_DATABASES = {
 }
 for name, url in TEST_DATABASES.items():
     os.environ[name] = os.getenv(f"TEST_{name}", url)
+os.environ["REDIS_URL"] = os.getenv("TEST_REDIS_URL", "redis://localhost:6379/1")
+os.environ["SECRET_KEY"] = "test-secret-key-with-enough-characters"
+os.environ["APP_ENV"] = "dev"
+os.environ["CONNECTORS_MODE"] = "fake"
 get_settings.cache_clear()
 
 
@@ -43,6 +52,15 @@ async def dispose_engines() -> AsyncIterator[None]:
 
 
 @pytest.fixture
+async def redis_database() -> AsyncIterator[None]:
+    redis = get_redis(get_settings().redis_url)
+    await redis.flushdb()
+    yield
+    await redis.aclose()
+    get_redis.cache_clear()
+
+
+@pytest.fixture
 async def tenants(migrated_database: None, dispose_engines: None) -> tuple[UUID, UUID]:
     first, second = uuid4(), uuid4()
     async with get_engine(get_settings().database_url).begin() as connection:
@@ -51,3 +69,32 @@ async def tenants(migrated_database: None, dispose_engines: None) -> tuple[UUID,
                 Tenant.__table__.insert().values(id=tenant_id, name="Test", slug=str(tenant_id))
             )
     return first, second
+
+
+@pytest.fixture
+async def client(redis_database: None) -> AsyncIterator[AsyncClient]:
+    transport = ASGITransport(app=create_app())
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        yield client
+
+
+LogIn = Callable[..., Awaitable[UUID]]
+
+
+@pytest.fixture
+def log_in_as(client: AsyncClient) -> LogIn:
+    """Create a user and open its session, without going through the one-time code."""
+
+    async def log_in(tenant_id: UUID, role: str = "owner", superadmin: bool = False) -> UUID:
+        async with global_session() as db:
+            user = AppUser(name=role, phone=f"+224{uuid4().int % 10**9:09d}")
+            user.is_superadmin = superadmin
+            db.add(user)
+            await db.flush()
+            db.add(Membership(tenant_id=tenant_id, user_id=user.id, role=role))
+        token, session = await security.create_session(user.id, tenant_id)
+        client.cookies.set(SESSION_COOKIE, token)
+        client.headers[CSRF_HEADER] = session.csrf_token
+        return user.id
+
+    return log_in

@@ -47,7 +47,7 @@ Ordre de réalisation (cahier des charges §3 et §14) : **module 1 = agent Rés
 | HTTP sortant | `httpx` (async) |
 | PDF / Word | WeasyPrint (HTML → PDF), `python-docx` |
 | Tests | Backend : `pytest`, `pytest-asyncio`, `respx` (bouchons HTTP), base PostgreSQL de test. Front : `vitest` + Testing Library ; bout en bout : Playwright |
-| Qualité | Backend : `ruff` (lint + format), `mypy` sur `app/core` et `app/agents`. Front : `eslint`, `prettier`, `tsc --noEmit` |
+| Qualité | Backend : `ruff` (lint + format), `mypy app`. Front : `eslint`, `prettier`, `tsc --noEmit` |
 | Déploiement | Docker Compose sur VPS hosting.com (api, worker, postgres, redis, caddy qui sert aussi le build React), derrière Cloudflare |
 | CI | GitHub Actions : backend (ruff, mypy, pytest) et front (eslint, tsc, vitest, build) |
 | Erreurs | Sentry (optionnel via `SENTRY_DSN`), journaux JSON sur stdout |

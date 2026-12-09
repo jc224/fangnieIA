@@ -8,6 +8,7 @@ SaaS multi-tenant pour les PME de Guinee : une equipe d'agents IA coordonnes par
 uv sync
 docker compose up -d db redis
 uv run alembic upgrade head
+uv run python -m app.scripts.seed
 uv run uvicorn app.main:app --reload
 uv run arq app.worker.WorkerSettings
 uv run pytest -q
@@ -59,3 +60,23 @@ Commandes du front (dans `frontend/`) : `npm install`, `npm run dev`, `npm run l
 - `src/i18n/fr.json` : tous les textes de l'interface.
 - PWA : `vite-plugin-pwa` (manifest, icones `public/icons/`, cache de l'application ; `/api` et `/webhooks` exclus).
 - Taille du chargement initial : environ 147 Ko compresses.
+
+## Etape 0.4 : authentification et equipe
+
+Mise en route : copier `.env.example` vers `.env`, renseigner `SECRET_KEY` (au moins 32 caracteres aleatoires), demarrer `db` et `redis`, puis `uv run alembic upgrade head`, `uv run python -m app.scripts.seed` et le serveur. Aucune migration nouvelle : l'etape utilise les tables de la migration `0001`.
+
+Connexion de demonstration : `620000001` (proprietaire, Ygf) ou `620000002` (membre). En `CONNECTORS_MODE=fake`, le code a 6 chiffres est ecrit dans les journaux du serveur (`fake WhatsApp to ...`).
+
+- API : `POST /api/v1/auth/request-code`, `POST /api/v1/auth/verify`, `GET /api/v1/me`, `POST /api/v1/auth/logout` (`app/api/v1/auth.py`, `app/deps.py`).
+- Codes (`app/core/auth.py`) : stockes sous forme HMAC, valables 5 minutes, a usage unique, 5 essais, un nouveau code annule le precedent. 5 demandes par heure et par numero ; reponse identique pour un numero inconnu.
+- Sessions (`app/core/security.py`) : dans Redis pendant 12 h, cookie `HttpOnly` et `SameSite=Lax` (`Secure` hors dev), en-tete `X-CSRF-Token` obligatoire pour modifier.
+- Roles : les ecrans Suivi, Modeles IA et Abonnement sont reserves au proprietaire (`frontend/src/layout/navigation.ts`). Les futures routes API de ces ecrans devront verifier le role cote serveur.
+- WhatsApp (`app/connectors/whatsapp.py`) : seul le fake existe ; l'envoi est refuse (503) en mode `live` ou avec `APP_ENV=prod`.
+- `app/scripts/seed.py` : tenant JeunesCodeurs, deux comptes et deux validations en attente reprises de la simulation. Refuse en production.
+- Les tests utilisent aussi Redis (base 1).
+
+Limites actuelles : un utilisateur rattache a plusieurs tenants se connecte au plus ancien ; pas encore de gestion d'equipe a l'ecran, d'alerte de nouvelle connexion ni de limite par adresse IP.
+
+## Dette a revoir
+
+- `npm audit` : 4 alertes moderees (`glob` et `minimatch`, via `workbox-build` de `vite-plugin-pwa`). Elles concernent l'outil de build. Le correctif propose (`--force`) retrograde `vite-plugin-pwa` en 1.1.0 : non applique.

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LogoutButton } from "./LogoutButton";
 import { ThemeToggle } from "./ThemeToggle";
 
 type Props = { title: string; subtitle: string; children?: ReactNode };
@@ -15,6 +16,7 @@ export function PageHeader({ title, subtitle, children }: Props) {
       <div className="row">
         {children}
         <ThemeToggle />
+        <LogoutButton />
       </div>
     </div>
   );

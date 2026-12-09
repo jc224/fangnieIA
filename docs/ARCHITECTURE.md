@@ -225,6 +225,7 @@ Validation d'un `social_post` → statut `scheduled`. Facebook : programmation n
 - **Routage** : React Router, une route par entrée de la barre latérale de la simulation (`/`, `/reseaux`, `/vente`, `/rdv`, `/cdc`, `/support`, `/suivi`, `/vocal`, `/validations`, `/modeles`, `/abonnement`, `/admin`).
 - **Données** : TanStack Query ; clés de requête par domaine ; invalidation après chaque mutation (ex. valider une demande invalide `approvals` et l'écran concerné). Rafraîchissement du badge Validations toutes les 30 s (pas de WebSocket en MVP).
 - **Authentification** : cookie de session `HttpOnly`, `Secure`, `SameSite=Lax`, posé par `/api/v1/auth/verify` ; protection CSRF par en-tête `X-CSRF-Token` sur les requêtes qui modifient. Pour l'application mobile V2, l'API acceptera aussi un jeton `Bearer` (prévu, non développé en MVP).
+- **Sessions** : côté serveur dans Redis (jeton aléatoire, 12 h, révocable à la déconnexion) ; le jeton CSRF est renvoyé par `/auth/verify` et `/me`. Le rôle et le statut du tenant sont relus à chaque requête.
 - **PWA et 3G** : `vite-plugin-pwa` met en cache l'application et, en lecture, les listes de conversations et de tâches (cahier §5 Faible connexion) ; découpage du code par page (`React.lazy`) ; objectif page initiale < 300 Ko compressés.
 - **Erreurs** : un seul composant d'erreur et le `Toast` de la simulation ; les messages viennent de l'API (`detail`).
 

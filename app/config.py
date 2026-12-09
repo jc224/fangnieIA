@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     llm_model_default: str = "claude-haiku-5-5"
     llm_model_writer: str = "claude-sonnet-5-5"
     sentry_dsn: str = ""
+    seed_owner_phone: str = "+224620000001"
+    seed_member_phone: str = "+224620000002"
 
 
 @lru_cache

@@ -1,11 +1,25 @@
-from fastapi import FastAPI
+import logging
 
-from app.api.v1 import health
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from app.api.v1 import admin, approvals, auth, health
+from app.core.errors import AppError
+
+
+async def handle_app_error(request: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, AppError)
+    return JSONResponse({"detail": error.detail}, status_code=error.status_code)
 
 
 def create_app() -> FastAPI:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
     app = FastAPI(title="FANGNI AI")
+    app.add_exception_handler(AppError, handle_app_error)
     app.include_router(health.router, prefix="/api/v1", tags=["health"])
+    app.include_router(auth.router, prefix="/api/v1", tags=["auth"])
+    app.include_router(approvals.router, prefix="/api/v1", tags=["approvals"])
+    app.include_router(admin.router, prefix="/api/v1", tags=["admin"])
     return app
 
 
