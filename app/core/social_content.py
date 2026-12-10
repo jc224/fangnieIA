@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID
 
-from sqlalchemy import or_, select, text, update
+from sqlalchemy import and_, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import events
@@ -106,7 +106,18 @@ async def upcoming_posts(tenant_id: UUID) -> Sequence[SocialPost]:
     today = datetime.combine(datetime.now(UTC).date(), time.min, UTC)
     query = (
         select(SocialPost)
-        .where(or_(SocialPost.scheduled_at >= today, SocialPost.status == "failed"))
+        .where(
+            or_(
+                SocialPost.scheduled_at >= today,
+                # Still to be dealt with: failures, videos to share and imported drafts.
+                SocialPost.status.in_(("failed", "scheduled")),
+                and_(
+                    SocialPost.platform == "tiktok",
+                    SocialPost.media_id.is_not(None),
+                    SocialPost.status.in_(EDITABLE_STATUSES),
+                ),
+            )
+        )
         .order_by(SocialPost.scheduled_at)
         .limit(UPCOMING_LIMIT)
     )

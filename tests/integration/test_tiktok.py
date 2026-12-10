@@ -241,6 +241,9 @@ async def test_a_manual_share_sends_nothing(
     await tiktok_publication.publish_due()
     post = await stored(owner[0], UUID(post_id))
     assert (post.status, post.attempted_at, tiktok.sent) == ("scheduled", None, [])
+    async with tenant_session(owner[0]) as db:
+        await db.execute(update(SocialPost).values(scheduled_at=datetime.now(UTC) - LATER))
+    assert [item["id"] for item in (await client.get("/api/v1/social/posts")).json()] == [post_id]
 
     assert (await client.post(shared)).json()["status"] == "published"
     assert (await client.post(shared)).status_code == 409

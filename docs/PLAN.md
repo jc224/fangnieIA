@@ -89,7 +89,7 @@ Les identifiants entre crochets renvoient aux exigences du cahier des charges (`
 - Import d'une vidéo depuis le téléphone (formulaire mobile, taille max configurable), légende et hashtags proposés.
 - Exécuteur `publish_tiktok` : interrogation des réglages du créateur, envoi via Content Posting API ; tant que l'audit n'est pas passé, mode privé **ou** lien de partage manuel (bouton « Publier depuis TikTok »).
 - **Critère de fin** : une vidéo validée est envoyée sur le compte TikTok (privé accepté) ou partagée manuellement en un geste.
-- [ ] Terminé
+- [x] Terminé
 
 ### Étape 1.4 — Commentaires et Messenger [RS-6, OR-1, OR-2]
 - Webhooks commentaires et messages → `social_interaction`.

@@ -189,7 +189,7 @@ Mise en route : `uv run alembic upgrade head` (migration `0008`) **avant** de re
 - Rien ne part sans demande `publish_tiktok` approuvee ; une seule tentative d'envoi ; video et legende non modifiables apres validation. Le cron de 5 minutes envoie les videos dues et suit leur traitement ; echec ou aucune confirmation apres 24 h : statut « Echec » et alerte WhatsApp.
 - API : `GET /api/v1/social/tiktok/settings`, `GET /api/v1/social/tiktok/creator`, `POST /api/v1/social/videos` (fichier brut), `POST /api/v1/social/posts/{id}/caption`, `/tiktok`, `/shared`. `GET /api/v1/social/media/{id}` accepte les requetes partielles.
 - Les photos sont reservees aux publications Facebook. Le jeu de demonstration remplace sa fausse demande TikTok par un devis.
-- Limites : pas de sous-titres (RS-5) faute de transcription ; une video remplacee reste sur le disque ; le deploiement devra autoriser des corps de requete de la taille de `VIDEO_MAX_MB` (Cloudflare limite a 100 Mo sur l'offre gratuite, a verifier). Non verifie sur un vrai compte TikTok ni sur un vrai telephone : l'etape reste ouverte.
+- Limites : pas de sous-titres (RS-5) faute de transcription ; une video remplacee reste sur le disque ; le deploiement devra autoriser des corps de requete de la taille de `VIDEO_MAX_MB` (Cloudflare limite a 100 Mo sur l'offre gratuite, a verifier). Verifie le 10 decembre 2026 sur un vrai compte TikTok (Sandbox, video privee) ; le partage manuel n'a pas ete essaye sur un telephone.
 
 ## Dette a revoir
 

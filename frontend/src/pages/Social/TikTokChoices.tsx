@@ -44,8 +44,10 @@ function Check({ label, help, checked, disabled, onChange }: CheckProps) {
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
       />
-      {label}
-      {help && <span className="mut">{help}</span>}
+      <span>
+        {label}
+        {help && <span className="mut"> {help}</span>}
+      </span>
     </label>
   );
 }

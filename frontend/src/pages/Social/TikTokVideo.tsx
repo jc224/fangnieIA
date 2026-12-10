@@ -10,6 +10,7 @@ import { Claims } from "../../components/Claims";
 import { EmptyState } from "../../components/EmptyState";
 import { PageHeader } from "../../components/PageHeader";
 import { Panel } from "../../components/Panel";
+import { Pill } from "../../components/Pill";
 import { PostMedia } from "../../components/PostMedia";
 import fr from "../../i18n/fr.json";
 import { TikTokActions } from "./TikTokActions";
@@ -89,6 +90,7 @@ function Draft({ post }: { post: SocialPost }) {
   if (!editable) {
     return (
       <Panel title={fr.tiktok.publication}>
+        <Pill tone="gold">{fr.social.draftStatus[post.status]}</Pill>
         {post.status === "pending_approval" && (
           <p className="note">{fr.tiktok.submitted}</p>
         )}

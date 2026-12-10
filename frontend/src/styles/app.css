@@ -864,8 +864,13 @@ svg text {
 .panel > .kpis {
   margin: 8px 0 16px;
 }
+.check {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
 .check input {
   width: auto;
+  flex: none;
 }
 
 /* Publications */
