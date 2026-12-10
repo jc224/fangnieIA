@@ -4,7 +4,7 @@ Documentation officielle consultée le 9 décembre 2026. Les liens sont repris e
 
 ## Facebook (Graph API v27.0)
 
-| Autorisation | Usage dans FANGNI AI | Étape |
+| Autorisation | Usage dans Fangnie | Étape |
 |---|---|---|
 | `pages_show_list` | Lister les pages gérées par la personne qui se connecte | 0.6 |
 | `pages_manage_metadata` | Abonner l'application aux webhooks de la page | 0.6 |
@@ -30,7 +30,7 @@ Checklist de la revue Meta :
 
 ## TikTok (API v2)
 
-| Autorisation | Usage dans FANGNI AI | Étape |
+| Autorisation | Usage dans Fangnie | Étape |
 |---|---|---|
 | `user.info.basic` | Identifier le compte et afficher son nom | 0.6 |
 | `video.publish` | Publier une vidéo après validation | 1.3 |
@@ -49,4 +49,4 @@ Checklist :
 
 Démarches détaillées et points à vérifier : `docs/SETUP_META_TIKTOK.md`.
 
-La connexion réelle exige `CONNECTORS_MODE=live`, les identifiants ci-dessus et `TOKEN_ENC_KEY`. TikTok refuse les URI en `http` : il faut un domaine HTTPS (déploiement ou tunnel). L'envoi des codes de connexion par WhatsApp n'a pas encore de version réelle : en mode `live`, se connecter d'abord à FANGNI AI en mode `fake`, puis redémarrer l'API en `live` (la session reste valable 12 h).
+La connexion réelle exige `CONNECTORS_MODE=live`, les identifiants ci-dessus et `TOKEN_ENC_KEY`. TikTok refuse les URI en `http` : il faut un domaine HTTPS (déploiement ou tunnel). L'envoi des codes de connexion par WhatsApp n'a pas encore de version réelle : en mode `live`, se connecter d'abord à Fangnie en mode `fake`, puis redémarrer l'API en `live` (la session reste valable 12 h).

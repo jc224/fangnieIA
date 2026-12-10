@@ -9,12 +9,14 @@ import { ComingSoon } from "./pages/ComingSoon/ComingSoon";
 import { Costs } from "./pages/Costs/Costs";
 import { Home } from "./pages/Home/Home";
 import { Login } from "./pages/Login/Login";
+import { Sales } from "./pages/Sales/Sales";
 import { Settings } from "./pages/Social/Settings";
 import { Social } from "./pages/Social/Social";
 
 const PAGES: Partial<Record<PageKey, ReactNode>> = {
   home: <Home />,
   social: <Social />,
+  sales: <Sales />,
   approvals: <Approvals />,
   admin: <Costs />,
 };

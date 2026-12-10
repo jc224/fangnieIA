@@ -11,6 +11,10 @@ https://developers.facebook.com/docs/graph-api/reference/object/comments/
 https://developers.facebook.com/docs/graph-api/reference/comment/
 https://developers.facebook.com/docs/messenger-platform/send-messages
 https://developers.facebook.com/docs/messenger-platform/policy/policy-overview/
+https://developers.facebook.com/docs/messenger-platform/discovery/private-replies
+https://developers.facebook.com/docs/graph-api/reference/v27.0/insights
+https://developers.facebook.com/documentation/pages-api/platforminsights/page/deprecated-metrics
+https://developers.facebook.com/docs/graph-api/reference/object/reactions/
 """
 
 import logging
@@ -20,7 +24,12 @@ from urllib.parse import urlencode
 from uuid import uuid4
 
 from app.config import get_settings
-from app.connectors.base import ConnectedAccount, call_api, require_settings
+from app.connectors.base import (
+    ConnectedAccount,
+    PostStatistics,
+    call_api,
+    require_settings,
+)
 from app.core.errors import SocialConnectionFailed
 
 # To tick in the Login for Business configuration; justified in docs/PLATFORMS.md.
@@ -33,8 +42,12 @@ SCOPES = [
     "pages_manage_engagement",
     "pages_messaging",
     "business_management",
+    "read_insights",
 ]
 WEBHOOK_FIELDS = "feed,messages"
+# Reach, views and clicks of a publication, in this order.
+INSIGHTS = ("post_total_media_view_unique", "post_media_view", "post_clicks")
+COUNTS = "shares,reactions.limit(0).summary(total_count),comments.limit(0).summary(true)"
 
 logger = logging.getLogger(__name__)
 
@@ -136,6 +149,38 @@ class Meta:
         params = {"fields": field, "access_token": token}
         return bool((await self._graph("GET", external_id, params=params)).get(field))
 
+    async def _insights(self, story_id: str, token: str) -> dict[str, int]:
+        """Requires read_insights: without it the other counts are still collected."""
+        params = {"metric": ",".join(INSIGHTS), "access_token": token}
+        try:
+            body = await self._graph("GET", f"{story_id}/insights", params=params)
+            return {item["name"]: int(item["values"][-1]["value"]) for item in body["data"]}
+        except (SocialConnectionFailed, KeyError, IndexError, TypeError, ValueError):
+            logger.warning("insights unavailable for %s", story_id)
+            return {}
+
+    async def post_statistics(self, external_id: str, token: str, *, photo: bool) -> PostStatistics:
+        story_id = external_id
+        if photo:
+            params = {"fields": "page_story_id", "access_token": token}
+            found = await self._graph("GET", external_id, params=params)
+            if "page_story_id" not in found:
+                raise SocialConnectionFailed
+            story_id = str(found["page_story_id"])
+        params = {"fields": COUNTS, "access_token": token}
+        counts = await self._graph("GET", story_id, params=params)
+        insights = await self._insights(story_id, token)
+        reach, views, clicks = (insights.get(name) for name in INSIGHTS)
+        return PostStatistics(
+            story_id,
+            reach,
+            views,
+            clicks,
+            reactions=counts.get("reactions", {}).get("summary", {}).get("total_count", 0),
+            comments=counts.get("comments", {}).get("summary", {}).get("total_count", 0),
+            shares=counts.get("shares", {}).get("count", 0),
+        )
+
     async def reply_to_comment(self, comment_id: str, token: str, message: str) -> None:
         data = {"message": message, "access_token": token}
         if "id" not in await self._graph("POST", f"{comment_id}/comments", data=data):
@@ -152,6 +197,15 @@ class Meta:
             "messaging_type": "RESPONSE",
             "message": {"text": message},
         }
+        await self._send(page_id, token, body)
+
+    async def send_private_reply(
+        self, page_id: str, token: str, comment_id: str, message: str
+    ) -> None:
+        body = {"recipient": {"comment_id": comment_id}, "message": {"text": message}}
+        await self._send(page_id, token, body)
+
+    async def _send(self, page_id: str, token: str, body: dict[str, Any]) -> None:
         params = {"access_token": token}
         sent = await self._graph("POST", f"{page_id}/messages", params=params, json=body)
         if "message_id" not in sent:
@@ -166,7 +220,7 @@ class FakeMeta:
 
     async def connect(self, code: str, redirect_uri: str) -> list[ConnectedAccount]:
         page = ConnectedAccount(
-            "fake-page", "FANGNI AI (démo)", "fake-page-token", None, None, SCOPES
+            "fake-page", "Fangnie (démo)", "fake-page-token", None, None, SCOPES
         )
         return [page]
 
@@ -192,3 +246,12 @@ class FakeMeta:
 
     async def send_message(self, page_id: str, token: str, recipient_id: str, message: str) -> None:
         logger.info("fake Messenger reply from page %s", page_id)
+
+    async def send_private_reply(
+        self, page_id: str, token: str, comment_id: str, message: str
+    ) -> None:
+        logger.info("fake private reply from page %s", page_id)
+
+    async def post_statistics(self, external_id: str, token: str, *, photo: bool) -> PostStatistics:
+        # No invented figures: a fake publication has no audience.
+        return PostStatistics(external_id, None, None, None, 0, 0, 0)

@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "FANGNI AI",
+    "title": "Fangnie",
     "logo": "F"
   },
   "nav": {
@@ -26,7 +26,7 @@
     },
     "social": {
       "title": "Agent Réseaux sociaux",
-      "subtitle": "Gère les pages Facebook et TikTok de FANGNI AI : rédige, programme, répond aux commentaires."
+      "subtitle": "Gère les pages Facebook et TikTok de Fangnie : rédige, programme, répond aux commentaires."
     },
     "sales": {
       "title": "Agent Vente",
@@ -50,7 +50,7 @@
     },
     "voice": {
       "title": "Assistant vocal",
-      "subtitle": "Le client parle, FANGNI AI transcrit, comprend, agit et répond à voix haute, en français ou en soussou."
+      "subtitle": "Le client parle, Fangnie transcrit, comprend, agit et répond à voix haute, en français ou en soussou."
     },
     "approvals": {
       "title": "Validations",
@@ -99,6 +99,7 @@
       "reply_comment": "Réponse à un commentaire",
       "reply_message": "Réponse à un message",
       "hide_comment": "Masquage d'un commentaire",
+      "send_private_reply": "Invitation en privé",
       "send_follow_up": "Relance WhatsApp",
       "send_quote": "Envoi de devis",
       "create_payment_link": "Lien de paiement"
@@ -165,6 +166,44 @@
     "photoAlt": "Photo de la publication",
     "page": "Page Facebook",
     "submit": "Envoyer en validation"
+  },
+  "sales": {
+    "prospects": "Prospects",
+    "loading": "Chargement des prospects...",
+    "error": "Prospects indisponibles.",
+    "empty": "Aucun prospect pour l'instant. Les personnes intéressées par vos publications apparaîtront ici.",
+    "name": "Prospect",
+    "stage": "Étape",
+    "source": "Origine",
+    "message": "Message d'origine",
+    "lastActivity": "Dernière activité",
+    "erased": "Effacé",
+    "sources": {
+      "facebook": "Commentaire Facebook",
+      "messenger": "Messenger"
+    },
+    "stages": {
+      "new": "Nouveau",
+      "contacted": "Contacté",
+      "qualified": "Qualifié",
+      "quote_sent": "Devis envoyé",
+      "negotiation": "Négociation",
+      "won": "Gagné",
+      "lost": "Perdu"
+    }
+  },
+  "statistics": {
+    "loading": "Chargement des statistiques...",
+    "error": "Statistiques indisponibles.",
+    "empty": "Aucune statistique. Elles sont relevées chaque nuit sur les publications Facebook publiées.",
+    "top": "Top 3 de la semaine",
+    "flop": "Flop 3 de la semaine",
+    "publication": "Publication",
+    "reach": "Portée",
+    "views": "Vues",
+    "interactions": "Interactions",
+    "clicks": "Clics",
+    "prospects": "Prospects"
   },
   "costs": {
     "today": "Aujourd'hui",

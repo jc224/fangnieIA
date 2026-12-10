@@ -79,7 +79,7 @@ class FakeTikTok:
     async def connect(self, code: str, redirect_uri: str) -> list[ConnectedAccount]:
         account = ConnectedAccount(
             "fake-open-id",
-            "FANGNI AI (démo)",
+            "Fangnie (démo)",
             "fake-access-token",
             "fake-refresh-token",
             datetime.now(UTC) + timedelta(days=180),

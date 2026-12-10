@@ -16,8 +16,8 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       manifest: {
-        name: "FANGNI AI",
-        short_name: "FANGNI AI",
+        name: "Fangnie",
+        short_name: "Fangnie",
         lang: "fr",
         theme_color: "#17140f",
         background_color: "#17140f",

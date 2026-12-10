@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { useGenerateWeek } from "../../api/hooks/useContent";
-import { EmptyState } from "../../components/EmptyState";
 import { PageHeader } from "../../components/PageHeader";
 import { Panel } from "../../components/Panel";
 import fr from "../../i18n/fr.json";
@@ -8,6 +7,7 @@ import { Accounts, ConnectionResult } from "./Accounts";
 import { Calendar } from "./Calendar";
 import { Interactions } from "./Interactions";
 import { NewPost } from "./NewPost";
+import { Statistics } from "./Statistics";
 
 export function Social() {
   const week = useGenerateWeek();
@@ -39,7 +39,7 @@ export function Social() {
           <Interactions />
         </Panel>
         <Panel title={fr.social.statistics}>
-          <EmptyState message={fr.comingSoon} />
+          <Statistics />
         </Panel>
         <Panel title={fr.social.accounts}>
           <Accounts />

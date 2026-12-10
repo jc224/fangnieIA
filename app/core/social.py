@@ -13,6 +13,7 @@ from app.connectors.base import (
     ConnectedAccount,
     PagePublisher,
     PageResponder,
+    PageStatistics,
     SocialConnector,
 )
 from app.connectors.meta import FakeMeta, Meta
@@ -52,6 +53,10 @@ def get_page_publisher() -> PagePublisher:
 
 
 def get_page_responder() -> PageResponder:
+    return Meta() if _live() else FakeMeta()
+
+
+def get_page_statistics() -> PageStatistics:
     return Meta() if _live() else FakeMeta()
 
 

@@ -55,7 +55,7 @@ Points à surveiller :
 
 ### 1.5 Vérification d'entreprise et revue
 
-1. Tant que seules des personnes ayant un rôle sur l'application l'utilisent (l'accès « Standard »), ni revue ni vérification [V][access]. La page FANGNI peut donc être gérée ainsi. La page Messenger confirme qu'aucune revue n'est requise pour n'envoyer et recevoir que les messages de sa propre page [V][msg].
+1. Tant que seules des personnes ayant un rôle sur l'application l'utilisent (l'accès « Standard »), ni revue ni vérification [V][access]. La page Fangnie peut donc être gérée ainsi. La page Messenger confirme qu'aucune revue n'est requise pour n'envoyer et recevoir que les messages de sa propre page [V][msg].
 2. Pour les clients externes, accès « Advanced » : vérification d'entreprise obligatoire (Réglages > De base > Vérification) [V][biz] et revue autorisation par autorisation [V][access].
 3. Dossier de revue : un enregistrement d'écran pour chaque autorisation, une application accessible aux examinateurs, uniquement les autorisations utilisées [V][review][intro]. Délai habituel de moins d'une semaine [V][intro]. [NV] : nombre d'appels d'API préalables exigé.
 4. Les écrans de publication, de réponse aux commentaires et Messenger n'existent pas encore (étapes 1.2 à 1.5) : la revue ne peut pas être demandée pour ces autorisations avant.
@@ -65,7 +65,7 @@ Version de l'API : v27.0 (4 novembre 2026), conforme à `META_GRAPH_VERSION` [V]
 
 ## 2. TikTok
 
-**Risque à lever avant de commencer** : les règles TikTok refusent les outils internes ou privés (par exemple publier sur ses propres comptes) et les applications en test [V][tt-share][tt-rev]. Le dossier doit présenter FANGNI AI comme un service ouvert à de nombreuses PME, avec un site public fonctionnel. Un usage limité à la seule page FANGNI risque d'être refusé.
+**Risque à lever avant de commencer** : les règles TikTok refusent les outils internes ou privés (par exemple publier sur ses propres comptes) et les applications en test [V][tt-share][tt-rev]. Le dossier doit présenter Fangnie comme un service ouvert à de nombreuses PME, avec un site public fonctionnel. Un usage limité à la seule page Fangnie risque d'être refusé.
 
 ### 2.1 Créer l'application
 

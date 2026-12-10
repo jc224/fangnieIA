@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,6 +29,7 @@ class Settings(BaseSettings):
     tiktok_client_key: str = ""
     tiktok_client_secret: str = ""
     sentry_dsn: str = ""
+    conversation_retention_months: int = Field(default=24, ge=1)
     data_dir: str = "data"
     seed_owner_phone: str = "+224620000001"
     seed_member_phone: str = "+224620000002"

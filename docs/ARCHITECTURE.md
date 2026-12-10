@@ -1,4 +1,4 @@
-# Architecture technique — FANGNI AI
+# Architecture technique — Fangnie
 
 Ce document traduit le cahier des charges v0.1 (§6 à §12) en décisions de code. En cas de doute sur le **quoi**, le cahier des charges fait foi ; pour le **comment**, ce document et `CLAUDE.md` font foi.
 
@@ -54,6 +54,7 @@ app/
     security.py           # OTP, sessions, vérification de signatures de webhooks
     storage.py            # save()/open()/url() des fichiers
     webhooks.py           # purge des payloads de webhook_event
+    retention.py          # effacement des commentaires et messages après la durée de conservation
     errors.py
   agents/
     base.py               # Tool (nom, schéma Pydantic, risque, fonction), boucle run_agent()
@@ -171,7 +172,7 @@ Conventions : clé `id uuid default gen_random_uuid()`, `created_at timestamptz 
 | `quote` | lead_id, number (unique par tenant, ex. `D-2026-0001`), status (`draft`, `pending_approval`, `sent`, `accepted`, `paid`, `expired`), total_gnf, valid_until, pdf_path, approval_id null |
 | `quote_line` | quote_id, product_id null, label, quantity, unit_price_gnf, line_total_gnf |
 | `payment` | quote_id null, invoice_id null, provider (`djomy`), provider_ref unique, method (`orange_money`, `mtn_momo`, `paycard`), amount_gnf, status (`pending`, `paid`, `failed`), payment_url, paid_at, raw jsonb |
-| `invoice` | number, period_start, amount_gnf, status (`due`, `paid`, `overdue`) — abonnement FANGNI du tenant |
+| `invoice` | number, period_start, amount_gnf, status (`due`, `paid`, `overdue`) — abonnement Fangnie du tenant |
 
 ### Opérations, validation et coûts
 
@@ -202,7 +203,9 @@ Règles d'exécution : `executed_at` est posé avant l'appel de l'exécuteur, un
 
 ### 5.2 Message ou commentaire entrant
 
-Webhook → vérification de signature → `webhook_event` via `platform_session()` (idempotence) → 200 → tâche `process_webhook_task` → `social_interaction` (`core/inbound.py`) → tâche `process_interaction_task` → orchestrateur (pré-filtre : STOP/ARRÊT, pièce jointe, spam, fenêtre de 24 h ; classification Haiku : intention + urgence + confiance ; si confiance < 0,6 → humain) → agent → brouillon de réponse → `approval_request` → exécution après validation (`core/replies.py`). Le texte reçu est une donnée non fiable : les outils du modèle ne font qu'enregistrer un résultat. Un message privé ne part que dans les 24 h suivant le dernier message de la personne.
+Webhook → vérification de signature → `webhook_event` via `platform_session()` (idempotence) → 200 → tâche `process_webhook_task` → `social_interaction` (`core/inbound.py`) → tâche `process_interaction_task` → orchestrateur (pré-filtre : STOP/ARRÊT, pièce jointe, spam, fenêtre de 24 h ; classification Haiku : intention + urgence + confiance ; si confiance < 0,6 → humain) → agent → brouillon de réponse → `approval_request` → exécution après validation (`core/replies.py`). Le texte reçu est une donnée non fiable : les outils du modèle ne font qu'enregistrer un résultat. Un message privé ne part que dans les 24 h suivant le dernier message de la personne. Tant qu'aucune réponse privée n'est partie vers elle, le brouillon commence par l'annonce de l'assistant IA et la façon de demander un humain (cahier §11.2).
+
+Conservation (cahier §11.1) : cron quotidien, un `tenant_session` par tenant (`core/retention.py`). Après `CONVERSATION_RETENTION_MONTHS` (24), les `social_interaction` sont supprimées (après un STOP, la ligne reste sans texte ni nom), les textes des `approval_request` liées et les réponses proposées dans `tool_call` sont effacés ; la trace de la décision est conservée.
 
 Webhook Meta (`/webhooks/meta`) : une ligne `webhook_event` par élément de `entry`, car une même livraison peut concerner plusieurs tenants ; la clé d'idempotence est l'empreinte de cet élément. Le worker (`process_webhook_task`) rattache l'événement au tenant propriétaire de la page puis crée les `social_interaction`.
 
@@ -278,6 +281,7 @@ DJOMY_API_KEY=
 DJOMY_SECRET=
 DJOMY_BASE_URL=
 SENTRY_DSN=
+CONVERSATION_RETENTION_MONTHS=24 # effacement des commentaires et messages
 DATA_DIR=data                   # photos, partagé par api et worker
 ```
 

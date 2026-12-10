@@ -212,6 +212,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/social/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Social Statistics */
+        get: operations["read_social_statistics_api_v1_social_statistics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/social/profile": {
         parameters: {
             query?: never;
@@ -330,6 +347,23 @@ export interface paths {
         put?: never;
         /** Connect Social Account */
         post: operations["connect_social_account_api_v1_social__platform__connect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Leads */
+        get: operations["list_leads_api_v1_leads_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -487,6 +521,33 @@ export interface components {
              */
             status: "ok";
         };
+        /** LeadOut */
+        LeadOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "facebook" | "messenger";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "new" | "contacted" | "qualified" | "quote_sent" | "negotiation" | "won" | "lost";
+            /** Message */
+            message: string | null;
+            /**
+             * Last Activity At
+             * Format: date-time
+             */
+            last_activity_at: string;
+        };
         /** Me */
         Me: {
             /**
@@ -514,6 +575,36 @@ export interface components {
             role: "owner" | "member";
             /** Csrf Token */
             csrf_token: string;
+        };
+        /** PostStatisticsOut */
+        PostStatisticsOut: {
+            /**
+             * Post Id
+             * Format: uuid
+             */
+            post_id: string;
+            /** Text */
+            text: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /**
+             * Captured On
+             * Format: date
+             */
+            captured_on: string;
+            /** Reach */
+            reach: number | null;
+            /** Views */
+            views: number | null;
+            /** Clicks */
+            clicks: number | null;
+            /** Interactions */
+            interactions: number;
+            /** Prospects */
+            prospects: number;
         };
         /** SocialAccountOut */
         SocialAccountOut: {
@@ -620,6 +711,15 @@ export interface components {
             media_url: string | null;
             /** Warnings */
             warnings: string[];
+        };
+        /** StatisticsOut */
+        StatisticsOut: {
+            /** Posts */
+            posts: components["schemas"]["PostStatisticsOut"][];
+            /** Top */
+            top: string[];
+            /** Flop */
+            flop: string[];
         };
         /** Submission */
         Submission: {
@@ -1019,6 +1119,26 @@ export interface operations {
             };
         };
     };
+    read_social_statistics_api_v1_social_statistics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatisticsOut"];
+                };
+            };
+        };
+    };
     read_business_profile_api_v1_social_profile_get: {
         parameters: {
             query?: never;
@@ -1271,6 +1391,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_leads_api_v1_leads_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadOut"][];
                 };
             };
         };

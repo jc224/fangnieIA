@@ -58,6 +58,30 @@ class PageResponder(Protocol):
         """Only within the standard messaging window, which the caller checks."""
         ...
 
+    async def send_private_reply(
+        self, page_id: str, token: str, comment_id: str, message: str
+    ) -> None:
+        """One private message to the author of a comment, at most 7 days after it."""
+        ...
+
+
+@dataclass(frozen=True)
+class PostStatistics:
+    story_id: str
+    # None when the network does not give the value.
+    reach: int | None
+    views: int | None
+    clicks: int | None
+    reactions: int
+    comments: int
+    shares: int
+
+
+class PageStatistics(Protocol):
+    async def post_statistics(self, external_id: str, token: str, *, photo: bool) -> PostStatistics:
+        """Totals of one publication since it was published."""
+        ...
+
 
 def require_settings(*values: str) -> None:
     if not all(values):

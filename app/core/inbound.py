@@ -35,6 +35,7 @@ class Inbound:
     author_name: str | None
     text: str
     received_at: datetime
+    post_external_id: str | None = None
 
 
 def _opt_out(text: str) -> str | None:
@@ -62,6 +63,7 @@ def _comment(page_id: str, change: dict[str, Any]) -> Inbound | None:
         value["from"].get("name"),
         str(value.get("message", ""))[:MAX_TEXT],
         _when(value["created_time"]),
+        str(value["post_id"]) if "post_id" in value else None,
     )
 
 

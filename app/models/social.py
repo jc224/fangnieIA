@@ -67,6 +67,8 @@ class SocialPost(IdMixin, TenantMixin, Base):
     attempted_at: Mapped[datetime | None]
     published_at: Mapped[datetime | None]
     external_post_id: Mapped[str | None]
+    # Identifier of the page story, which comments and statistics refer to.
+    story_id: Mapped[str | None]
     error: Mapped[str | None]
 
 
@@ -86,6 +88,8 @@ class SocialInteraction(IdMixin, TenantMixin, Base):
     external_id: Mapped[str]
     author_external_id: Mapped[str]
     author_name: Mapped[str | None]
+    # Story of the commented publication.
+    post_external_id: Mapped[str | None]
     text: Mapped[str]
     received_at: Mapped[datetime]
     status: Mapped[str] = mapped_column(server_default="new")
@@ -97,3 +101,19 @@ class SocialInteraction(IdMixin, TenantMixin, Base):
     reply_draft: Mapped[str | None]
     # Marks the only attempt to answer or hide.
     attempted_at: Mapped[datetime | None]
+
+
+class PostMetric(IdMixin, TenantMixin, Base):
+    """The statistics of a publication on one day; a value the network withholds is null."""
+
+    __tablename__ = "post_metric"
+    __table_args__ = (UniqueConstraint("post_id", "captured_on"),)
+
+    post_id: Mapped[UUID] = mapped_column(ForeignKey("social_post.id", ondelete="CASCADE"))
+    captured_on: Mapped[date]
+    reach: Mapped[int | None]
+    views: Mapped[int | None]
+    reactions: Mapped[int]
+    comments: Mapped[int]
+    shares: Mapped[int]
+    clicks: Mapped[int | None]

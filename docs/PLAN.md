@@ -1,4 +1,4 @@
-# Plan d'implémentation — FANGNI AI
+# Plan d'implémentation — Fangnie
 
 Ce plan découpe le cahier des charges (§14, planning S0–S6) en étapes que Claude Code réalise **une par une, dans l'ordre**. Chaque étape se termine par un critère vérifiable, des tests verts et un commit. Ne pas commencer une étape avant que la précédente soit terminée et validée par Ygf.
 
@@ -63,7 +63,7 @@ Les identifiants entre crochets renvoient aux exigences du cahier des charges (`
 - `connectors/meta.py` et `connectors/tiktok.py` (réels + fakes), OAuth Facebook (jeton de page) et TikTok, jetons chiffrés, statut visible dans **Réseaux sociaux > Comptes**.
 - Webhooks Meta : vérification (`hub.challenge`) et signature `X-Hub-Signature-256`.
 - Liste des autorisations demandées et checklist des démarches (revue Meta, audit TikTok) dans `docs/PLATFORMS.md`.
-- **Critère de fin** (= jalon S1 du cahier) : la page FANGNI et le compte TikTok sont connectés ; test d'isolation des tenants vert.
+- **Critère de fin** (= jalon S1 du cahier) : la page Fangnie et le compte TikTok sont connectés ; test d'isolation des tenants vert.
 - [ ] Terminé
 
 ---
@@ -82,7 +82,7 @@ Les identifiants entre crochets renvoient aux exigences du cahier des charges (`
 - Chaque publication passe par `approval_request` (`publish_facebook`) ; modification possible avant validation.
 - Exécuteur : publication immédiate ou programmée via l'API Pages ; photos depuis `media_asset`.
 - Cron toutes les 5 minutes : contrôle des publications dues et des échecs ; alerte au gérant en cas d'échec.
-- **Critère de fin** (= jalon S2) : une semaine de publications FANGNI validée et programmée sur la vraie page Facebook.
+- **Critère de fin** (= jalon S2) : une semaine de publications Fangnie validée et programmée sur la vraie page Facebook.
 - [ ] Terminé
 
 ### Étape 1.3 — TikTok et vidéos [RS-4, RS-5]
@@ -95,7 +95,7 @@ Les identifiants entre crochets renvoient aux exigences du cahier des charges (`
 - Webhooks commentaires et messages → `social_interaction`.
 - Orchestrateur v1 (`agents/orchestrator.py`) : pré-filtre, classification Haiku (intention, urgence, confiance), confiance < 0,6 → humain.
 - Brouillon de réponse par l'agent ; validation (`reply_comment`, `reply_message`, `hide_comment`) ; respect de la fenêtre Messenger de 24 h ; réclamations et urgences marquées en rouge et transférées.
-- **Critère de fin** (= jalon 1 du cahier, fin S3) : chaque commentaire reçu sur la page FANGNI reçoit une réponse proposée en < 15 min ; aucune réponse publiée sans validation (test sur 40 scénarios sensibles).
+- **Critère de fin** (= jalon 1 du cahier, fin S3) : chaque commentaire reçu sur la page Fangnie reçoit une réponse proposée en < 15 min ; aucune réponse publiée sans validation (test sur 40 scénarios sensibles).
 - [ ] Terminé
 
 ### Étape 1.5 — Prospects issus des réseaux et statistiques [RS-7, RS-8]
@@ -170,9 +170,9 @@ Chaque module suit le même gabarit : modèles + migration RLS, connecteur (rée
 
 | Date | Jalon | Étapes |
 |---|---|---|
-| Ven. 18 déc. 2026 | Comptes FANGNI connectés, isolation verte | 0.1 → 0.6 |
+| Ven. 18 déc. 2026 | Comptes Fangnie connectés, isolation verte | 0.1 → 0.6 |
 | Ven. 25 déc. 2026 | Semaine de publications programmée sur Facebook | 1.1 → 1.2 |
-| Ven. 1er janv. 2027 | **Jalon 1** : page FANGNI gérée par l'IA | 1.3 → 1.5 |
+| Ven. 1er janv. 2027 | **Jalon 1** : page Fangnie gérée par l'IA | 1.3 → 1.5 |
 | Ven. 8 janv. 2027 | Prospect qualifié et relancé | 2.1 → 2.2 |
 | Ven. 15 janv. 2027 | Devis payé en sandbox | 2.3 → 2.4 |
 | Ven. 22 janv. 2027 | **Jalon 2** : 2 pilotes actifs | 2.5 → 2.6 |

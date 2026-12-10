@@ -1,4 +1,4 @@
-# FANGNI AI
+# Fangnie
 
 SaaS multi-tenant pour les PME de Guinee : une equipe d'agents IA coordonnes par un orchestrateur, avec validation humaine de toute action sensible. Backend FastAPI (Python 3.12), front React dans `frontend/`.
 
@@ -155,8 +155,23 @@ Mise en route : `uv run alembic upgrade head` (migration `0006`) **avant** de re
 - Ecrans : « Commentaires classes par l'IA » dans Reseaux sociaux ; message recu affiche dans Validations. API : `GET /api/v1/social/interactions`.
 - Les tests ignorent desormais le fichier `.env` (`tests/conftest.py`).
 
-Limites : la langue et les horaires ne sont pas filtres ; apres un STOP, plus aucune reponse n'est proposee a la personne, qui doit etre traitee a la main sur Facebook ; une reponse deja donnee sur Facebook ne retire pas la demande en attente ; aucun message d'accueil automatique n'annonce l'assistant ; les interactions ne sont pas encore purgees (24 mois prevus au cahier). Non verifie sur une vraie page : le critere de fin de l'etape reste ouvert.
+Limites : la langue et les horaires ne sont pas filtres ; apres un STOP, plus aucune reponse n'est proposee a la personne, qui doit etre traitee a la main sur Facebook ; une reponse deja donnee sur Facebook ne retire pas la demande en attente ; Non verifie sur une vraie page : le critere de fin de l'etape reste ouvert.
+
+## Etape 1.4 : annonce de l'assistant et duree de conservation
+
+Aucune migration. Redemarrer le worker. Variable facultative `CONVERSATION_RETENTION_MONTHS` (24 par defaut, 1 au minimum) ; la page `confidentialite.html` annonce 24 mois et doit suivre si elle change.
+
+- Accueil (cahier 11.2) : tant qu'aucune reponse privee n'est partie vers une personne, le brouillon Messenger commence par l'annonce de l'assistant IA et la facon de demander un humain (`app/core/replies.py`). L'annonce fait partie du texte soumis a validation : rien n'est envoye sans approbation, et le validateur la voit.
+- Purge (cahier 11.1) : chaque jour a 3 h 30, `app/core/retention.py` traite un tenant a la fois sous RLS. Les commentaires et messages trop anciens sont supprimes ; brouillons et textes valides des demandes liees sont effaces (la trace de la decision reste) ; les reponses proposees dans `tool_call` sont videes.
+- Apres un STOP, la ligne est gardee sans texte ni nom, pour que la personne reste ignoree.
+
+Limites : deux messages recus avant la premiere validation portent chacun l'annonce ; les reponses donnees directement sur Facebook ne sont pas connues. La duree n'est pas reglable par tenant.
 
 ## Dette a revoir
 
 - `npm audit` : 4 alertes moderees (`glob` et `minimatch`, via `workbox-build` de `vite-plugin-pwa`). Elles concernent l'outil de build. Le correctif propose (`--force`) retrograde `vite-plugin-pwa` en 1.1.0 : non applique.
+
+## Nom du produit et pages legales
+
+- Le produit s'appelle Fangnie : interface, manifest PWA, pages legales, notifications, prompts (toujours figes), donnees de demonstration et titre FastAPI. Les identifiants techniques (`fangni_*`, `FANGNI_*`, cookie, image) ne changent pas. Un jeu de demonstration deja cree garde l'ancien nom.
+- `frontend/{confidentialite,conditions,suppression-donnees}.html` restent des brouillons : les passages `[A VALIDER]` et `[A COMPLETER]` sont a trancher avant publication.

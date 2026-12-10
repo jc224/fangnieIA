@@ -56,9 +56,9 @@ describe("App", () => {
 
   it("ouvre un écran non développé", async () => {
     render(<App />);
-    fireEvent.click(await screen.findByRole("link", { name: "Vente" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Rendez-vous" }));
     expect(
-      screen.getByRole("heading", { level: 1, name: "Agent Vente" }),
+      screen.getByRole("heading", { level: 1, name: "Agent Rendez-vous" }),
     ).toBeTruthy();
     expect(screen.getByText("Bientôt disponible")).toBeTruthy();
   });

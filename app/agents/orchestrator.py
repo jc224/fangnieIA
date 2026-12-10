@@ -78,6 +78,7 @@ def route(item: SocialInteraction, found: Classification) -> Outcome:
         reason = "spam" if found.intent == "spam" else "insult"
         return _unwanted(item, replace(outcome, reason=reason))
     action = replies.REPLY_COMMENT if item.kind == "comment" else replies.REPLY_MESSAGE
+    outcome = replace(outcome, prospect=found.intent == "vente")
     if found.intent == "reclamation":
         return replace(outcome, reason="complaint", action=action)
     if found.urgency != "normal":
@@ -114,6 +115,8 @@ async def _decide(item: SocialInteraction) -> Outcome:
         outcome = route(item, await classify(item))
         if outcome.action in (replies.REPLY_COMMENT, replies.REPLY_MESSAGE):
             draft = await social.draft_reply(item.tenant_id, prompt_for(item))
+            async with tenant_session(item.tenant_id) as db:
+                draft = await replies.with_welcome(db, item, draft)
             outcome = replace(outcome, draft=draft)
     except Exception as failure:
         # The message of the error may quote what the person wrote: only its type is logged.

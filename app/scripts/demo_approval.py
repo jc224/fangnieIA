@@ -23,7 +23,7 @@ async def create_demo_approval() -> None:
         agent="sales",
         action_type="send_follow_up",
         target_label="Mamadou Diallo",
-        draft="Bonjour M. Diallo, souhaitez-vous une démonstration de FANGNI AI cette semaine ?",
+        draft="Bonjour M. Diallo, souhaitez-vous une démonstration de Fangnie cette semaine ?",
     )
 
 

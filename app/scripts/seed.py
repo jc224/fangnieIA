@@ -13,9 +13,9 @@ from app.models import ApprovalRequest, AppUser, Membership, Tenant
 TENANT_SLUG = "jeunescodeurs"
 
 BUSINESS_PROFILE = {
-    "activity": "Agence digitale : sites web, applications mobiles et FANGNI AI",
+    "activity": "Agence digitale : sites web, applications mobiles et Fangnie",
     "tone": "Chaleureux et professionnel",
-    "objectives": "Faire connaître FANGNI AI aux commerces de Conakry et obtenir des démos",
+    "objectives": "Faire connaître Fangnie aux commerces de Conakry et obtenir des démos",
     "offer": "Abonnement Pro à 350 000 GNF par mois, démo gratuite sur demande",
 }
 
@@ -33,10 +33,10 @@ PENDING_APPROVALS = [
     {
         "agent": "social",
         "action_type": "publish_tiktok",
-        "target_label": "Page FANGNI AI",
+        "target_label": "Page Fangnie",
         "draft": (
-            "Nouveau : parlez à FANGNI AI en soussou ! L'assistant vocal comprend vos clients, "
-            "même ceux qui préfèrent ne pas écrire.\n#Guinée #Conakry #FANGNIAI"
+            "Nouveau : parlez à Fangnie en soussou ! L'assistant vocal comprend vos clients, "
+            "même ceux qui préfèrent ne pas écrire.\n#Guinée #Conakry #Fangnie"
         ),
     },
 ]

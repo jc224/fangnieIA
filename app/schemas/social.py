@@ -1,10 +1,11 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Literal
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, Field, field_validator
 
 from app.core.social import Platform
+from app.core.statistics import PostReport
 from app.models import SocialAccount, SocialInteraction, SocialPost
 
 
@@ -111,3 +112,40 @@ class SocialInteractionOut(BaseModel):
         stored = set(cls.model_fields) - {"warnings"}
         values = {name: getattr(item, name) for name in stored}
         return cls.model_validate(values | {"warnings": warnings})
+
+
+class PostStatisticsOut(BaseModel):
+    post_id: UUID
+    text: str
+    published_at: datetime
+    captured_on: date
+    # Null when Facebook does not give the value.
+    reach: int | None
+    views: int | None
+    clicks: int | None
+    interactions: int
+    prospects: int
+
+    @classmethod
+    def from_report(cls, report: PostReport) -> "PostStatisticsOut":
+        post, metric = report.post, report.metric
+        return cls.model_validate(
+            {
+                "post_id": post.id,
+                "text": post.message or post.text,
+                "published_at": post.published_at,
+                "captured_on": metric.captured_on,
+                "reach": metric.reach,
+                "views": metric.views,
+                "clicks": metric.clicks,
+                "interactions": report.interactions,
+                "prospects": report.prospects,
+            }
+        )
+
+
+class StatisticsOut(BaseModel):
+    posts: list[PostStatisticsOut]
+    # Identifiers of the best and weakest publications of the last 7 days.
+    top: list[UUID]
+    flop: list[UUID]

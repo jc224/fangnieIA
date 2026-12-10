@@ -1,4 +1,5 @@
 from app.models.base import Base
+from app.models.crm import Contact, Lead
 from app.models.ops import (
     AgentRun,
     ApprovalRequest,
@@ -8,7 +9,13 @@ from app.models.ops import (
     UsageCost,
     WebhookEvent,
 )
-from app.models.social import MediaAsset, SocialAccount, SocialInteraction, SocialPost
+from app.models.social import (
+    MediaAsset,
+    PostMetric,
+    SocialAccount,
+    SocialInteraction,
+    SocialPost,
+)
 from app.models.tenant import AppUser, LoginCode, Membership, Tenant
 
 __all__ = [
@@ -16,11 +23,14 @@ __all__ = [
     "AppUser",
     "ApprovalRequest",
     "Base",
+    "Contact",
     "Event",
+    "Lead",
     "LlmCall",
     "LoginCode",
     "MediaAsset",
     "Membership",
+    "PostMetric",
     "SocialAccount",
     "SocialInteraction",
     "SocialPost",

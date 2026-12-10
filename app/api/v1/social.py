@@ -7,7 +7,7 @@ from fastapi.responses import RedirectResponse
 
 from app.agents import social as agent
 from app.config import get_settings
-from app.core import inbound, media, publication, social, social_content
+from app.core import inbound, media, publication, social, social_content, statistics
 from app.core.claims import find_claims
 from app.core.errors import AppError, InvalidPhoto, SocialAccountTaken
 from app.core.social import Platform
@@ -17,9 +17,11 @@ from app.schemas.social import (
     Authorization,
     BusinessProfile,
     DraftRequest,
+    PostStatisticsOut,
     SocialAccountOut,
     SocialInteractionOut,
     SocialPostOut,
+    StatisticsOut,
     Submission,
 )
 
@@ -58,6 +60,14 @@ async def list_social_interactions(user: Authenticated) -> list[SocialInteractio
         SocialInteractionOut.from_model(item, find_claims(profile, item.reply_draft or ""))
         for item in await inbound.list_interactions(tenant_id)
     ]
+
+
+@router.get("/statistics")
+async def read_social_statistics(user: Authenticated) -> StatisticsOut:
+    reports = await statistics.report(user.identity.tenant_id)
+    top, flop = statistics.week_ranking(reports)
+    posts = [PostStatisticsOut.from_report(report) for report in reports]
+    return StatisticsOut(posts=posts, top=top, flop=flop)
 
 
 @router.get("/profile")

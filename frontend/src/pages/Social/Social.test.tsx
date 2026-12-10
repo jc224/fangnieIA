@@ -9,6 +9,7 @@ const server = vi.hoisted(() => ({
   role: "owner",
   posts: [] as object[],
   interactions: [] as object[],
+  statistics: { posts: [] as object[], top: [] as string[], flop: [] },
 }));
 
 vi.mock("../../api/client", () => ({
@@ -21,13 +22,16 @@ vi.mock("../../api/client", () => ({
       if (path === "/api/v1/social/posts") {
         return { data: server.posts };
       }
+      if (path === "/api/v1/social/statistics") {
+        return { data: server.statistics };
+      }
       if (path === "/api/v1/social/interactions") {
         return { data: server.interactions };
       }
       const page = {
         id: "1",
         platform: "facebook",
-        name: "FANGNI AI",
+        name: "Fangnie",
         status: "connected",
       };
       return { data: [page] };
@@ -54,6 +58,7 @@ describe("Social", () => {
     server.role = "owner";
     server.posts = [];
     server.interactions = [];
+    server.statistics = { posts: [], top: [], flop: [] };
   });
 
   it("affiche les brouillons avec la version soussou à relire", async () => {
@@ -136,6 +141,25 @@ describe("Social", () => {
     expect(screen.getByText(/Nous reprenons votre dossier/)).toBeTruthy();
   });
 
+  it("affiche les statistiques sans inventer les valeurs absentes", async () => {
+    const post = {
+      post_id: "p3",
+      text: "Offre de la semaine",
+      reach: 1250,
+      views: null,
+      interactions: 12,
+      clicks: null,
+      prospects: 2,
+    };
+    server.statistics = { posts: [post], top: ["p3"], flop: [] };
+    renderPage();
+
+    expect(await screen.findByText("Top 3 de la semaine")).toBeTruthy();
+    expect(screen.queryByText("Flop 3 de la semaine")).toBeNull();
+    expect(screen.getAllByText("Offre de la semaine")).toHaveLength(2);
+    expect(screen.getAllByText("-")).toHaveLength(2);
+  });
+
   it("demande la génération de la semaine", async () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Générer la semaine" }));
@@ -148,7 +172,7 @@ describe("Social", () => {
   it("affiche le statut des comptes et le résultat de la connexion", async () => {
     renderPage("/reseaux?connexion=ok");
 
-    expect(await screen.findByText("FANGNI AI")).toBeTruthy();
+    expect(await screen.findByText("Fangnie")).toBeTruthy();
     expect(screen.getByText("connecté")).toBeTruthy();
     expect(screen.getByText("non connecté")).toBeTruthy();
     expect(screen.getByText("Compte connecté.")).toBeTruthy();
@@ -175,7 +199,7 @@ describe("Social", () => {
     server.role = "member";
     renderPage();
 
-    await screen.findByText("FANGNI AI");
+    await screen.findByText("Fangnie");
     expect(screen.queryByRole("button", { name: /TikTok/ })).toBeNull();
   });
 });

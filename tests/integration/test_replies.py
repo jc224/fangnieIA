@@ -20,7 +20,7 @@ from sqlalchemy import create_engine, select, text, update
 from app import worker
 from app.config import get_settings
 from app.connectors.meta import FakeMeta, Meta
-from app.core import approvals, inbound, llm, social_content
+from app.core import approvals, inbound, llm, replies, social_content
 from app.core.errors import SocialConnectionFailed
 from app.db import tenant_session
 from app.models import ApprovalRequest, Event, SocialInteraction
@@ -108,6 +108,12 @@ def facebook(monkeypatch: pytest.MonkeyPatch) -> Spy:
     async def send_message(self: FakeMeta, page: str, token: str, to: str, message: str) -> None:
         spy.sent.append(("reply_message", to, message))
 
+    async def send_private_reply(
+        self: FakeMeta, page: str, token: str, comment: str, message: str
+    ) -> None:
+        spy.sent.append(("send_private_reply", comment, message))
+
+    monkeypatch.setattr(FakeMeta, "send_private_reply", send_private_reply)
     monkeypatch.setattr(FakeMeta, "reply_to_comment", reply_to_comment)
     monkeypatch.setattr(FakeMeta, "hide_comment", hide_comment)
     monkeypatch.setattr(FakeMeta, "send_message", send_message)
@@ -168,9 +174,12 @@ async def interactions(tenant_id: UUID) -> list[SocialInteraction]:
         return list(await db.scalars(query))
 
 
-async def requests(tenant_id: UUID) -> list[ApprovalRequest]:
+async def requests(tenant_id: UUID, *, invitations: bool = False) -> list[ApprovalRequest]:
+    """The answers waiting for validation, or the private invitations of new prospects."""
+    wanted = ApprovalRequest.action_type == replies.PRIVATE_REPLY
     async with tenant_session(tenant_id) as db:
-        return list(await db.scalars(select(ApprovalRequest)))
+        query = select(ApprovalRequest).where(wanted if invitations else ~wanted)
+        return list(await db.scalars(query))
 
 
 async def approve(page: Page, request: ApprovalRequest, text: str | None = None) -> str:
@@ -250,7 +259,9 @@ async def test_forty_sensitive_scenarios_send_nothing_without_approval(
         request = pending.get(str(item.id))
         assert (content, request and request.action_type) == (content, action)
 
-    for request in pending.values():
+    invitations = await requests(page.tenant_id, invitations=True)
+    assert invitations
+    for request in [*pending.values(), *invitations]:
         await worker.execute_approval_task({}, page.tenant_id, request.id)
     await approvals.sweep()
     await run_worker()
@@ -300,7 +311,29 @@ async def test_message_is_sent_to_its_author(page: Page, claude: FakeClaude, fac
 
     assert await approve(page, request) == "executed"
 
-    assert facebook.sent == [("reply_message", "person-1", ANSWER)]
+    assert facebook.sent == [("reply_message", "person-1", f"{replies.WELCOME}\n\n{ANSWER}")]
+
+
+async def test_assistant_is_announced_until_a_message_has_reached_the_person(
+    page: Page, claude: FakeClaude, facebook: Spy
+) -> None:
+    await page.receive(page.message("Bonjour", "person-3"))
+    [refused] = await requests(page.tenant_id)
+    assert (await page.client.post(f"/api/v1/approvals/{refused.id}/reject")).is_success
+
+    await page.receive(page.message("Vos prix ?", "person-3"))
+    [first] = [one for one in await requests(page.tenant_id) if one.status == "pending"]
+    assert first.draft == f"{replies.WELCOME}\n\n{ANSWER}"
+    assert facebook.sent == []
+    assert await approve(page, first) == "executed"
+
+    await page.receive(page.message("Et vos horaires ?", "person-3"))
+    [second] = [one for one in await requests(page.tenant_id) if one.status == "pending"]
+    assert second.draft == ANSWER
+
+    await page.receive(page.comment("C'est combien ?", **{"from": {"id": "person-4"}}))
+    comment = [one for one in await requests(page.tenant_id) if one.action_type == "reply_comment"]
+    assert [one.draft for one in comment] == [ANSWER]
 
 
 async def test_nothing_leaves_after_the_messaging_window(
@@ -424,7 +457,8 @@ async def test_invented_price_or_link_is_refused(page: Page, claude: FakeClaude)
     assert item.reply_draft == "L'abonnement Pro est à 350 000 GNF, sans engagement."
     [listed] = (await page.client.get("/api/v1/social/interactions")).json()
     assert listed["warnings"] == ["sans engagement"]
-    [approval] = (await page.client.get("/api/v1/approvals")).json()
+    waiting = (await page.client.get("/api/v1/approvals")).json()
+    [approval] = [one for one in waiting if one["action_type"] == "reply_comment"]
     assert approval["warnings"] == ["sans engagement"]
     assert approval["context"] == "Mariama : C'est combien ?"
 

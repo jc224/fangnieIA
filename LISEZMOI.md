@@ -1,4 +1,4 @@
-# Dossier à donner à Claude Code — FANGNI AI
+# Dossier à donner à Claude Code — Fangnie
 
 ## Contenu
 - `CLAUDE.md` : règles permanentes du projet (backend Python/FastAPI, front React/TypeScript, PostgreSQL, structure, conventions, interdits). À la racine du dépôt.

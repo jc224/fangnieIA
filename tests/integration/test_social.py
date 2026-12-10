@@ -56,7 +56,7 @@ async def test_owner_connects_an_account_with_encrypted_tokens(
     assert b"fake" not in account.access_token_enc
     assert crypto.decrypt(account.access_token_enc).startswith("fake-")
     listed = (await client.get("/api/v1/social/accounts")).json()
-    expected = {"id": str(account.id), "platform": platform, "name": "FANGNI AI (démo)"}
+    expected = {"id": str(account.id), "platform": platform, "name": "Fangnie (démo)"}
     assert listed == [{**expected, "status": "connected"}]
     async with tenant_session(tenants[0]) as db:
         assert list(await db.scalars(select(ApprovalRequest))) == []
@@ -128,7 +128,7 @@ async def test_meta_connector_returns_page_tokens_and_subscribes_the_page() -> N
         {"permission": "pages_messaging", "status": "declined"},
     ]
     respx.get(f"{graph}/me/permissions").respond(json={"data": permissions})
-    page = {"id": "42", "name": "FANGNI AI", "access_token": "page-token"}
+    page = {"id": "42", "name": "Fangnie", "access_token": "page-token"}
     respx.get(f"{graph}/me/accounts").respond(json={"data": [page]})
     subscribe = respx.post(f"{graph}/42/subscribed_apps").respond(json={"success": True})
 
@@ -150,12 +150,12 @@ async def test_tiktok_connector_reads_the_tokens_and_the_profile() -> None:
         "scope": "user.info.basic,video.publish",
     }
     respx.post("https://open.tiktokapis.com/v2/oauth/token/").respond(json=tokens)
-    user = {"data": {"user": {"display_name": "FANGNI"}}}
+    user = {"data": {"user": {"display_name": "Fangnie"}}}
     respx.get("https://open.tiktokapis.com/v2/user/info/").respond(json=user)
 
     [account] = await TikTok().connect("code", "https://app.example/callback")
 
-    assert (account.external_id, account.name) == ("open-1", "FANGNI")
+    assert (account.external_id, account.name) == ("open-1", "Fangnie")
     assert account.refresh_token == "refresh"
     assert account.expires_at is not None
 

@@ -19,7 +19,7 @@ async def check_llm() -> str:
         tenant_id,
         agent="tracking",
         purpose="llm_check",
-        system="Tu es l'assistant FANGNI AI. Réponds en une phrase courte, en français.",
+        system="Tu es l'assistant Fangnie. Réponds en une phrase courte, en français.",
         messages=[{"role": "user", "content": "Dis bonjour."}],
     )
 

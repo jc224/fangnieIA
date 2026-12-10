@@ -8,15 +8,20 @@ from arq.connections import RedisSettings
 
 from app.agents import orchestrator, social
 from app.config import get_settings
-from app.core import approvals, publication, social_content
+from app.core import approvals, publication, social_content, statistics
 from app.core.errors import AppError, WeekAlreadyPlanned
 from app.core.notifications import notify_owners
 from app.core.queue import enqueue
+from app.core.retention import purge_expired_conversations
 from app.core.webhooks import process_webhook_event, purge_webhook_payloads
 
 
 async def purge_webhook_payloads_task(ctx: dict[str, Any]) -> None:
     await purge_webhook_payloads()
+
+
+async def purge_expired_conversations_task(ctx: dict[str, Any]) -> None:
+    await purge_expired_conversations()
 
 
 async def process_webhook_task(ctx: dict[str, Any], event_id: UUID) -> None:
@@ -32,7 +37,7 @@ async def process_interaction_task(
 async def notify_escalation_task(ctx: dict[str, Any], tenant_id: UUID) -> None:
     link = f"{get_settings().app_base_url}/reseaux"
     await notify_owners(
-        tenant_id, f"FANGNI AI : un message Facebook attend votre intervention. {link}"
+        tenant_id, f"Fangnie : un message Facebook attend votre intervention. {link}"
     )
 
 
@@ -45,14 +50,14 @@ async def notify_approval_task(ctx: dict[str, Any], tenant_id: UUID, approval_id
     link = approvals.signed_link(tenant_id, approval_id)
     await notify_owners(
         tenant_id,
-        f"FANGNI AI : une action attend votre validation ({request.target_label}). {link}",
+        f"Fangnie : une action attend votre validation ({request.target_label}). {link}",
     )
 
 
 async def notify_budget_alert_task(ctx: dict[str, Any], tenant_id: UUID) -> None:
     await notify_owners(
         tenant_id,
-        "FANGNI AI : 80 % du plafond mensuel de l'assistant est atteint.",
+        "Fangnie : 80 % du plafond mensuel de l'assistant est atteint.",
         include_superadmins=True,
     )
 
@@ -67,9 +72,13 @@ async def notify_publication_failure_task(
     link = f"{get_settings().app_base_url}/reseaux"
     await notify_owners(
         tenant_id,
-        "FANGNI AI : une publication Facebook a échoué. "
+        "Fangnie : une publication Facebook a échoué. "
         f"Vérifiez la page avant de la renvoyer : {link}",
     )
+
+
+async def collect_statistics_task(ctx: dict[str, Any]) -> None:
+    await statistics.collect()
 
 
 async def sweep_approvals_task(ctx: dict[str, Any]) -> None:
@@ -88,10 +97,10 @@ async def generate_week_task(ctx: dict[str, Any], tenant_id: UUID) -> None:
         return
     except AppError as failure:
         await notify_owners(
-            tenant_id, f"FANGNI AI : semaine éditoriale non générée. {failure.detail}"
+            tenant_id, f"Fangnie : semaine éditoriale non générée. {failure.detail}"
         )
         return
-    await notify_owners(tenant_id, "FANGNI AI : vos brouillons de la semaine sont prêts.")
+    await notify_owners(tenant_id, "Fangnie : vos brouillons de la semaine sont prêts.")
 
 
 async def on_startup(ctx: dict[str, Any]) -> None:
@@ -114,7 +123,9 @@ class WorkerSettings:
         process_webhook_task,
     ]
     cron_jobs = [
+        cron(collect_statistics_task, hour=2, minute=0),
         cron(purge_webhook_payloads_task, hour=3, minute=0),
+        cron(purge_expired_conversations_task, hour=3, minute=30),
         cron(sweep_approvals_task, minute=0),
         cron(publish_due_posts_task, minute=set(range(0, 60, 5))),
         # Sunday 18:00 in Conakry, which is UTC.

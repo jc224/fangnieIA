@@ -11,9 +11,12 @@ from app.models import (
     AgentRun,
     ApprovalRequest,
     Base,
+    Contact,
     Event,
+    Lead,
     LlmCall,
     MediaAsset,
+    PostMetric,
     SocialAccount,
     SocialInteraction,
     SocialPost,
@@ -56,6 +59,20 @@ def build_rows(tenant_id: UUID) -> list[Base]:
         name="Page",
         access_token_enc=b"token",
     )
+    contact = Contact(id=uuid4(), tenant_id=tenant_id, source="facebook", external_id="author")
+    post = SocialPost(
+        id=uuid4(),
+        tenant_id=tenant_id,
+        platform="facebook",
+        theme="Astuce",
+        format="text",
+        text="Texte",
+        text_soussou="Texte",
+        hashtags=["#test"],
+        call_to_action="",
+        media_idea="",
+        scheduled_at=datetime(2026, 12, 9, tzinfo=UTC),
+    )
     return [
         run,
         ApprovalRequest(
@@ -80,17 +97,16 @@ def build_rows(tenant_id: UUID) -> list[Base]:
             received_at=datetime(2026, 12, 9, tzinfo=UTC),
         ),
         MediaAsset(tenant_id=tenant_id, storage_path="photo", mime="image/png", size_bytes=1),
-        SocialPost(
+        post,
+        contact,
+        Lead(tenant_id=tenant_id, contact_id=contact.id),
+        PostMetric(
             tenant_id=tenant_id,
-            platform="facebook",
-            theme="Astuce",
-            format="text",
-            text="Texte",
-            text_soussou="Texte",
-            hashtags=["#test"],
-            call_to_action="",
-            media_idea="",
-            scheduled_at=datetime(2026, 12, 9, tzinfo=UTC),
+            post_id=post.id,
+            captured_on=date(2026, 12, 9),
+            reactions=0,
+            comments=0,
+            shares=0,
         ),
     ]
 
@@ -102,7 +118,10 @@ TABLES = [row.__tablename__ for row in build_rows(uuid4())]
 async def seeded(tenants: tuple[UUID, UUID]) -> tuple[UUID, UUID]:
     for tenant_id in tenants:
         async with tenant_session(tenant_id) as session:
-            session.add_all(build_rows(tenant_id))
+            # One at a time: without relationships, nothing orders parents first.
+            for row in build_rows(tenant_id):
+                session.add(row)
+                await session.flush()
     return tenants
 
 
