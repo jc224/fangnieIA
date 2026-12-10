@@ -65,6 +65,13 @@ export function ApprovalCard({ approval, highlighted, busy, onDecide }: Props) {
           {approval.context}
         </p>
       )}
+      {approval.quote_url && (
+        <p>
+          <a href={approval.quote_url} target="_blank" rel="noreferrer">
+            {fr.approvals.quote}
+          </a>
+        </p>
+      )}
       <Claims warnings={approval.warnings} />
       {!approval.editable && <p className="note">{fr.approvals.template}</p>}
       {approval.tiktok_options && (

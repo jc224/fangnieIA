@@ -1,5 +1,6 @@
 """Typed tools and the bounded agent loop. The model only touches data through tools."""
 
+import json
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -7,7 +8,7 @@ from typing import Any, Literal
 from uuid import UUID
 
 from anthropic import transform_schema
-from anthropic.types import MessageParam, ToolParam, ToolUseBlock
+from anthropic.types import MessageParam, ToolParam, ToolResultBlockParam, ToolUseBlock
 from pydantic import BaseModel, ValidationError
 from sqlalchemy import func, update
 
@@ -59,8 +60,10 @@ async def _end_run(tenant_id: UUID, run_id: UUID, status: str, calls: int) -> No
             events.record(db, tenant_id, "agent.handed_off", "agent_run", run_id)
 
 
-async def _call_tool(tenant_id: UUID, run_id: UUID, tool: Tool, block: ToolUseBlock) -> str | None:
-    """Run the tool, journal the call and return why it was rejected, if it was."""
+async def _call_tool(
+    tenant_id: UUID, run_id: UUID, tool: Tool, block: ToolUseBlock
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Run the tool and journal the call; return its result, or why it was rejected."""
     started = time.monotonic()
     result, error = None, None
     try:
@@ -80,41 +83,55 @@ async def _call_tool(tenant_id: UUID, run_id: UUID, tool: Tool, block: ToolUseBl
                 error=error,
             )
         )
-    return error
+    return result, error
 
 
-def _rejection(block: ToolUseBlock, error: str) -> MessageParam:
+def _answer(
+    block: ToolUseBlock, result: dict[str, Any] | None, error: str | None
+) -> ToolResultBlockParam:
+    content = error if error is not None else json.dumps(result, ensure_ascii=False)
     return {
-        "role": "user",
-        "content": [
-            {"type": "tool_result", "tool_use_id": block.id, "content": error, "is_error": True}
-        ],
+        "type": "tool_result",
+        "tool_use_id": block.id,
+        "content": content,
+        "is_error": error is not None,
     }
 
 
 async def _loop(
-    tenant_id: UUID, run_id: UUID, tool: Tool, prompt: str, options: dict[str, Any]
+    tenant_id: UUID,
+    run_id: UUID,
+    tool: Tool,
+    helpers: tuple[Tool, ...],
+    prompt: str,
+    options: dict[str, Any],
 ) -> tuple[bool, int]:
-    """The task is over as soon as the tool succeeds: no further call is paid for."""
+    """The task is over as soon as `tool` succeeds: no further call is paid for."""
+    tools = {one.name: one for one in (tool, *helpers)}
     messages: list[MessageParam] = [{"role": "user", "content": prompt}]
-    for calls in range(1, MAX_TOOL_CALLS + 1):
+    calls = 0
+    while calls < MAX_TOOL_CALLS:
         response = await llm.create_message(
             tenant_id,
             messages=messages,
-            tools=[tool.definition()],
+            tools=[one.definition() for one in tools.values()],
             agent_run_id=run_id,
             **options,
         )
-        blocks = [b for b in response.content if b.type == "tool_use" and b.name == tool.name]
+        blocks = [b for b in response.content if b.type == "tool_use" and b.name in tools]
         # A truncated reply may carry incomplete arguments.
         if not blocks or response.stop_reason == "max_tokens":
-            return False, calls - 1
-        error = await _call_tool(tenant_id, run_id, tool, blocks[0])
-        if error is None:
-            return True, calls
+            break
+        answers = []
+        for block in blocks[: MAX_TOOL_CALLS - calls]:
+            calls += 1
+            result, error = await _call_tool(tenant_id, run_id, tools[block.name], block)
+            if error is None and block.name == tool.name:
+                return True, calls
+            answers.append(_answer(block, result, error))
         messages.append({"role": "assistant", "content": response.content})
-        messages.append(_rejection(blocks[0], error))
-    return False, MAX_TOOL_CALLS
+        messages.append({"role": "user", "content": answers})
+    return False, calls
 
 
 async def run_agent(
@@ -125,10 +142,11 @@ async def run_agent(
     system: str,
     prompt: str,
     tool: Tool,
+    helpers: tuple[Tool, ...] = (),
     writer: bool = False,
     max_tokens: int = 4000,
 ) -> None:
-    """Run until the tool succeeds, otherwise hand the task over to a human."""
+    """Run until `tool` succeeds, otherwise hand the task over to a human."""
     run_id = await _start_run(tenant_id, agent, trigger)
     options = {
         "agent": agent,
@@ -139,7 +157,7 @@ async def run_agent(
     }
     status, calls = "failed", 0
     try:
-        done, calls = await _loop(tenant_id, run_id, tool, prompt, options)
+        done, calls = await _loop(tenant_id, run_id, tool, helpers, prompt, options)
         status = "done" if done else "handed_off"
     finally:
         await _end_run(tenant_id, run_id, status, calls)

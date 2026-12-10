@@ -3,7 +3,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api.v1 import admin, approvals, auth, health, leads, social, tiktok
+from app.api.v1 import admin, approvals, auth, catalog, health, leads, quotes, social, tiktok
 from app.api.webhooks import meta
 from app.core.errors import AppError
 
@@ -24,6 +24,8 @@ def create_app() -> FastAPI:
     app.include_router(social.router, prefix="/api/v1", tags=["social"])
     app.include_router(tiktok.router, prefix="/api/v1", tags=["social"])
     app.include_router(leads.router, prefix="/api/v1", tags=["leads"])
+    app.include_router(catalog.router, prefix="/api/v1", tags=["catalog"])
+    app.include_router(quotes.router, prefix="/api/v1", tags=["quotes"])
     app.include_router(meta.router, include_in_schema=False)
     return app
 

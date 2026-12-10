@@ -9,6 +9,7 @@ import { ComingSoon } from "./pages/ComingSoon/ComingSoon";
 import { Costs } from "./pages/Costs/Costs";
 import { Home } from "./pages/Home/Home";
 import { Login } from "./pages/Login/Login";
+import { Catalog } from "./pages/Sales/Catalog";
 import { Sales } from "./pages/Sales/Sales";
 import { Settings } from "./pages/Social/Settings";
 import { Social } from "./pages/Social/Social";
@@ -45,6 +46,7 @@ export default function App() {
               ))}
               <Route path="/reseaux/reglages" element={<Settings />} />
               <Route path="/reseaux/video" element={<TikTokVideo />} />
+              <Route path="/vente/catalogue" element={<Catalog />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Route>

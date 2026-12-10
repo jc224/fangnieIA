@@ -10,7 +10,7 @@ from sqlalchemy.orm import aliased
 from app.core import events
 from app.core.scoring import Score, score_lead
 from app.db import tenant_session
-from app.models import Contact, FollowUp, Lead, SocialInteraction
+from app.models import Contact, FollowUp, Lead, Quote, SocialInteraction
 from app.schemas.leads import Qualification
 
 LIST_LIMIT = 100
@@ -100,6 +100,9 @@ async def link_messenger(db: AsyncSession, author_id: str, messenger_id: str) ->
                     setattr(kept, name, getattr(merged, name))
             await db.execute(
                 update(FollowUp).where(FollowUp.lead_id == merged.id).values(lead_id=kept.id)
+            )
+            await db.execute(
+                update(Quote).where(Quote.lead_id == merged.id).values(lead_id=kept.id)
             )
             events.record(db, kept.tenant_id, "lead.merged", "lead", kept.id)
         await db.delete(duplicate)

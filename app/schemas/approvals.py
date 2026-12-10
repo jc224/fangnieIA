@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, StringConstraints
 
 from app.models import ApprovalRequest
+from app.schemas.sales import quote_url
 from app.schemas.social import TikTokOptions, media_url
 
 MessageText = Annotated[
@@ -34,6 +35,8 @@ class Approval(BaseModel):
     created_at: datetime
     expires_at: datetime
     media_url: str | None
+    # The PDF to read before validating its sending.
+    quote_url: str | None
     # False for an approved message template, sent as it is.
     editable: bool
     # Choices of a TikTok publication, shown before validating.
@@ -53,6 +56,7 @@ class Approval(BaseModel):
             "warnings": warnings,
             "editable": "template" not in request.params,
             "media_url": media_url(request.params.get("media_id")),
+            "quote_url": quote_url(request.params.get("quote_id")),
             "tiktok_options": request.params.get("options"),
         }
         stored = set(cls.model_fields) - set(computed)

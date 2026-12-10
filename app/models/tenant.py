@@ -25,6 +25,9 @@ class Tenant(IdMixin, Base):
     business_profile: Mapped[dict[str, Any]] = mapped_column(
         JSONB, server_default=text("'{}'::jsonb")
     )
+    quote_settings: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, server_default=text("'{}'::jsonb")
+    )
     status: Mapped[str] = mapped_column(server_default="active")
 
 

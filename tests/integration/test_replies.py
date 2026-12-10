@@ -451,9 +451,8 @@ async def test_received_text_is_data_and_is_not_logged(
     assert "Secret-123" not in str(journal)
 
 
-async def test_invented_price_or_link_is_refused(page: Page, claude: FakeClaude) -> None:
+async def test_invented_link_is_refused(page: Page, claude: FakeClaude) -> None:
     claude.answers = [
-        "Seulement 10 000 GNF.",
         "Voir https://invente.example.",
         "L'abonnement Pro est à 350 000 GNF, sans engagement.",
     ]

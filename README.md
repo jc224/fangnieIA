@@ -203,6 +203,23 @@ Mise en route : `uv run alembic upgrade head` (migration `0010`) **avant** de re
 - Essai reel du 10 decembre 2026 sur Messenger : message recu, reponse puis relance J+1 validees et envoyees. Echeance de la relance avancee a la main ; annulation par une reponse verifiee par les tests seulement.
 - Limites : textes de relance fixes ; modeles non soumis a Meta (connecteur simule) ; l'accord explicite exige par Meta pour les messages marketing WhatsApp n'est pas encore enregistre ; une reponse donnee directement hors de Fangnie n'arrete pas les relances.
 
+## Etape 2.3 : catalogue et devis PDF
+
+Mise en route, API et worker arretes : `uv sync` (nouvelle dependance `weasyprint`), `uv run alembic upgrade head` (migration `0011`), `uv run python -m app.scripts.seed` (ajoute le catalogue de test et les reglages au tenant de demonstration existant, sans rien ecraser), puis redemarrer l'API et le worker.
+
+WeasyPrint a besoin de bibliotheques systeme (Pango). Sans elles, l'application demarre mais la creation d'un devis repond « La creation de PDF n'est pas disponible sur ce serveur ». L'image `docker/Dockerfile` et la CI les installent. Sous Windows, la documentation de WeasyPrint indique : installer MSYS2, `pacman -S mingw-w64-x86_64-pango`, puis definir la variable d'environnement `WEASYPRINT_DLL_DIRECTORIES=C:\msys64\mingw64\bin` avant de lancer l'API et le worker (variable systeme, pas `.env` ; non essaye ici).
+
+**Les prix du catalogue de test sont fictifs** (`DEMO_CATALOG` dans `app/scripts/seed.py`) : le gerant doit les remplacer avant tout devis reel.
+
+- Catalogue (`/vente/catalogue`, `app/core/catalog.py`) : ajout, modification, retrait et import CSV (colonnes `nom`, `prix`, `unite`, `description`, `a_partir_de` ; separateur `;` ou `,` ; un nom existant est mis a jour dans les seules colonnes remplies ; tout ou rien). Reserve au gerant.
+- Reglages des devis, au meme endroit : nom et adresse de l'entreprise, validite (15 jours), acompte (50 %), couleur.
+- Devis (`app/core/quotes.py`) : depuis la fiche prospect ou par l'agent Vente (outils `chercher_produit`, `obtenir_prix`, `generer_devis`). Les prix viennent uniquement du catalogue et sont copies dans le devis ; numero `D-AAAA-0001` unique par tenant ; PDF conserve dans `DATA_DIR`.
+- Envoi (`app/core/quote_sending.py`) : demande `send_quote` ; rien ne part sans approbation. Le PDF est envoye sur WhatsApp (simule) ou Messenger, dans les 24 h suivant le dernier message prive du prospect ; sinon le devis passe a « non envoye » et reste telechargeable. Une fois envoye, le prospect passe a « Devis envoye » et les relances sont planifiees.
+- La fausse demande de devis du jeu de demonstration est retiree (aucun devis derriere elle) ; si elle existe encore dans une base, la refuser.
+- Prix inventes : toute reponse proposee (commentaire ou message) contenant un montant absent du profil, du catalogue et des devis du prospect est bloquee et transferee a une personne.
+- API : `GET/POST /api/v1/catalog/products`, `PUT /api/v1/catalog/products/{id}`, `POST /api/v1/catalog/import` (fichier brut), `GET/PUT /api/v1/catalog/quote-settings`, `GET/POST /api/v1/quotes`, `GET /api/v1/quotes/{id}/pdf`.
+- Limites : le controle des montants ne verifie pas qu'un prix du catalogue est attribue au bon produit, et ne lit pas les montants ecrits en toutes lettres ; pas de taxe ni de remise ; envoi sur Messenger non essaye sur une vraie page ; les devis et le nom du client qu'ils portent ne sont pas effaces par la purge de conservation (a trancher).
+
 ## Etape 1.3 : TikTok et videos (avec connecteur simule)
 
 Mise en route : `uv run alembic upgrade head` (migration `0008`) **avant** de redemarrer l'API puis le worker. Variables facultatives : `VIDEO_MAX_MB` (100 par defaut, 1024 au plus) et `TIKTOK_AUDITED` (`false` ; a passer a `true` seulement apres l'audit TikTok). Aucune dependance nouvelle.

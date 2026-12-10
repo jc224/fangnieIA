@@ -7,7 +7,13 @@ import json
 from pathlib import Path
 
 from app.agents.base import run_agent
-from app.agents.tools.sales_tools import QualificationUpdate, maj_qualification
+from app.agents.tools.sales_tools import (
+    QualificationUpdate,
+    chercher_produit,
+    generer_devis,
+    maj_qualification,
+    obtenir_prix,
+)
 from app.core import leads, social_content
 from app.models import SocialInteraction
 
@@ -36,6 +42,11 @@ async def qualify(item: SocialInteraction, received: str) -> QualificationUpdate
         system=SYSTEM_PROMPT,
         prompt=prompt,
         tool=maj_qualification(profile, saved),
+        helpers=(
+            chercher_produit(item.tenant_id),
+            obtenir_prix(item.tenant_id),
+            generer_devis(item.tenant_id, item.author_external_id),
+        ),
         max_tokens=2000,
     )
     return saved[0]

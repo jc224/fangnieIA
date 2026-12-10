@@ -12,6 +12,7 @@ from app.core import (
     approvals,
     followup_sending,
     publication,
+    quote_sending,  # noqa: F401  registers the executor of the quotes
     social_content,
     statistics,
     tiktok_publication,

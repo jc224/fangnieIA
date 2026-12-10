@@ -109,7 +109,8 @@
       "sales": "Agent Vente",
       "social": "Agent Réseaux sociaux"
     },
-    "received": "Message reçu :"
+    "received": "Message reçu :",
+    "quote": "Voir le devis (PDF)"
   },
   "social": {
     "accounts": "Comptes",
@@ -229,7 +230,8 @@
       "negotiation": "Négociation",
       "won": "Gagné",
       "lost": "Perdu"
-    }
+    },
+    "catalog": "Catalogue et devis"
   },
   "statistics": {
     "loading": "Chargement des statistiques...",
@@ -342,7 +344,8 @@
       "urgent": "urgence",
       "assistant_unavailable": "assistant indisponible",
       "expired": "validation expirée",
-      "send_failed": "envoi échoué, vérifiez sur la page"
+      "send_failed": "envoi échoué, vérifiez sur la page",
+      "unknown_amount": "un montant absent du catalogue a été bloqué"
     }
   },
   "tiktok": {
@@ -406,5 +409,62 @@
     "shareHelp": "La légende est copiée : collez-la dans TikTok.",
     "download": "Télécharger la vidéo",
     "shared": "J'ai publié sur TikTok"
+  },
+  "catalog": {
+    "page": {
+      "title": "Catalogue et devis",
+      "subtitle": "Les prix des devis viennent uniquement de ce catalogue."
+    },
+    "back": "Retour à la vente",
+    "products": "Produits et services",
+    "loading": "Chargement du catalogue...",
+    "error": "Catalogue indisponible.",
+    "empty": "Aucun produit. Ajoutez-en un ou importez un fichier CSV.",
+    "name": "Nom",
+    "description": "Description",
+    "unit": "Unité",
+    "defaultUnit": "forfait",
+    "price": "Prix unitaire (GNF)",
+    "minimum": "Prix « à partir de »",
+    "from": "à partir de",
+    "active": "Proposé dans les devis",
+    "inactive": "retiré",
+    "add": "Ajouter un produit",
+    "change": "Modifier le produit",
+    "save": "Enregistrer",
+    "saved": "Produit enregistré.",
+    "newProduct": "Nouveau produit",
+    "import": "Importer un fichier CSV",
+    "importHelp": "Colonnes : nom, prix, unite, description, a_partir_de (oui ou non). Un nom existant est mis à jour.",
+    "imported": "produit(s) importé(s).",
+    "settings": "Réglages des devis"
+  },
+  "quoteSettings": {
+    "loading": "Chargement des réglages...",
+    "error": "Réglages indisponibles.",
+    "issuerName": "Nom de l'entreprise",
+    "issuerAddress": "Adresse",
+    "validity": "Validité (jours)",
+    "deposit": "Acompte (%)",
+    "color": "Couleur du devis",
+    "save": "Enregistrer les réglages",
+    "saved": "Réglages enregistrés."
+  },
+  "quotes": {
+    "title": "Devis",
+    "product": "Produit",
+    "choose": "Choisir un produit",
+    "quantity": "Quantité",
+    "addLine": "Ajouter une ligne",
+    "generate": "Générer le devis",
+    "created": "Devis créé. Il attend votre validation.",
+    "validUntil": "valable jusqu'au",
+    "window": "L'envoi n'est possible que dans les 24 h suivant le dernier message privé du prospect.",
+    "status": {
+      "pending_approval": "à valider",
+      "sent": "envoyé",
+      "cancelled": "annulé",
+      "failed": "non envoyé"
+    }
   }
 }

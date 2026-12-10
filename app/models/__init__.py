@@ -9,6 +9,7 @@ from app.models.ops import (
     UsageCost,
     WebhookEvent,
 )
+from app.models.sales import Product, Quote, QuoteLine
 from app.models.social import (
     MediaAsset,
     PostMetric,
@@ -32,6 +33,9 @@ __all__ = [
     "MediaAsset",
     "Membership",
     "PostMetric",
+    "Product",
+    "Quote",
+    "QuoteLine",
     "SocialAccount",
     "SocialInteraction",
     "SocialPost",

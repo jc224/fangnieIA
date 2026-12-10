@@ -59,6 +59,12 @@ class PageResponder(Protocol):
         """Only within the standard messaging window, which the caller checks."""
         ...
 
+    async def send_file(
+        self, page_id: str, token: str, recipient_id: str, name: str, content: bytes, mime: str
+    ) -> None:
+        """Only within the standard messaging window, which the caller checks."""
+        ...
+
     async def send_private_reply(
         self, page_id: str, token: str, comment_id: str, message: str
     ) -> str | None:

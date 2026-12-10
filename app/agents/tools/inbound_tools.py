@@ -6,7 +6,6 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.agents.base import Tool, ToolRejected
-from app.core.claims import amounts
 from app.schemas.social import BusinessProfile
 
 LINK = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
@@ -53,10 +52,8 @@ def classer_message(saved: list[Classification]) -> Tool:
 
 
 def check_reply(profile: BusinessProfile, text: str) -> None:
-    """A proposed answer may only quote the amounts and links of the profile."""
+    """Only the links of the profile; the prices are checked by the orchestrator."""
     known = " ".join(profile.model_dump(exclude={"forbidden_topics"}).values())
-    if amounts(text) - amounts(known):
-        raise ToolRejected("La réponse contient un montant absent du profil.")
     if any(link.rstrip(".,;)") not in known for link in LINK.findall(text)):
         raise ToolRejected("La réponse contient un lien absent du profil.")
 

@@ -10,6 +10,7 @@ https://developers.facebook.com/docs/graph-api/webhooks/getting-started/webhooks
 https://developers.facebook.com/docs/graph-api/reference/object/comments/
 https://developers.facebook.com/docs/graph-api/reference/comment/
 https://developers.facebook.com/docs/messenger-platform/send-messages
+https://developers.facebook.com/docs/messenger-platform/send-messages/saving-assets
 https://developers.facebook.com/documentation/business-messaging/messenger-platform/send-messages
 https://developers.facebook.com/docs/messenger-platform/policy/policy-overview/
 https://developers.facebook.com/docs/messenger-platform/discovery/private-replies
@@ -18,6 +19,7 @@ https://developers.facebook.com/documentation/pages-api/platforminsights/page/de
 https://developers.facebook.com/docs/graph-api/reference/object/reactions/
 """
 
+import json
 import logging
 from datetime import datetime
 from typing import Any
@@ -200,6 +202,25 @@ class Meta:
         }
         await self._send(page_id, token, body)
 
+    async def send_file(
+        self, page_id: str, token: str, recipient_id: str, name: str, content: bytes, mime: str
+    ) -> None:
+        attachment = {"type": "file", "payload": {"is_reusable": False}}
+        data = {
+            "recipient": json.dumps({"id": recipient_id}),
+            "messaging_type": "RESPONSE",
+            "message": json.dumps({"attachment": attachment}),
+        }
+        sent = await self._graph(
+            "POST",
+            f"{page_id}/messages",
+            params={"access_token": token},
+            data=data,
+            files={"filedata": (name, content, mime)},
+        )
+        if "message_id" not in sent:
+            raise SocialConnectionFailed
+
     async def send_private_reply(
         self, page_id: str, token: str, comment_id: str, message: str
     ) -> str | None:
@@ -250,6 +271,11 @@ class FakeMeta:
 
     async def send_message(self, page_id: str, token: str, recipient_id: str, message: str) -> None:
         logger.info("fake Messenger reply from page %s", page_id)
+
+    async def send_file(
+        self, page_id: str, token: str, recipient_id: str, name: str, content: bytes, mime: str
+    ) -> None:
+        logger.info("fake Messenger file from page %s", page_id)
 
     async def send_private_reply(
         self, page_id: str, token: str, comment_id: str, message: str

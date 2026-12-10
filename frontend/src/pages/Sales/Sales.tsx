@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useLeads, type Lead } from "../../api/hooks/useLeads";
 import { DataTable, type Column } from "../../components/DataTable";
 import { EmptyState } from "../../components/EmptyState";
@@ -71,7 +72,9 @@ function Prospects() {
 export function Sales() {
   return (
     <>
-      <PageHeader {...fr.pages.sales} />
+      <PageHeader {...fr.pages.sales}>
+        <Link to="/vente/catalogue">{labels.catalog}</Link>
+      </PageHeader>
       <Prospects />
     </>
   );

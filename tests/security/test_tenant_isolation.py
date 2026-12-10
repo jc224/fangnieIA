@@ -18,6 +18,9 @@ from app.models import (
     LlmCall,
     MediaAsset,
     PostMetric,
+    Product,
+    Quote,
+    QuoteLine,
     SocialAccount,
     SocialInteraction,
     SocialPost,
@@ -85,6 +88,17 @@ def build_rows(tenant_id: UUID) -> list[Base]:
         text="Texte",
         received_at=datetime(2026, 12, 9, tzinfo=UTC),
     )
+    quote = Quote(
+        id=uuid4(),
+        tenant_id=tenant_id,
+        lead_id=lead.id,
+        number="D-2026-0001",
+        customer_name="Client",
+        total_gnf=1,
+        deposit_gnf=0,
+        valid_until=date(2026, 12, 24),
+        pdf_path="devis",
+    )
     return [
         run,
         ApprovalRequest(
@@ -104,6 +118,19 @@ def build_rows(tenant_id: UUID) -> list[Base]:
         post,
         contact,
         lead,
+        Product(tenant_id=tenant_id, name="Site", unit="forfait", unit_price_gnf=1),
+        quote,
+        QuoteLine(
+            tenant_id=tenant_id,
+            quote_id=quote.id,
+            position=0,
+            label="Site",
+            unit="forfait",
+            quantity=1,
+            unit_price_gnf=1,
+            line_total_gnf=1,
+            price_is_minimum=False,
+        ),
         FollowUp(
             tenant_id=tenant_id,
             lead_id=lead.id,

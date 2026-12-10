@@ -19,6 +19,9 @@ class FakeWhatsApp:
         """Message of a conversation: neither the person nor the content is logged."""
         logger.info("fake WhatsApp conversation message sent")
 
+    async def send_document(self, phone: str, name: str, content: bytes, caption: str) -> None:
+        logger.info("fake WhatsApp document %s sent (%s bytes)", name, len(content))
+
     async def send_template(self, phone: str, name: str) -> None:
         """Approved template, the only message allowed outside the 24 h window."""
         logger.info("fake WhatsApp template %s sent", name)

@@ -3,6 +3,7 @@ import { Panel } from "../../components/Panel";
 import { Pill } from "../../components/Pill";
 import fr from "../../i18n/fr.json";
 import { formatDate, formatGnf } from "./labels";
+import { LeadQuotes } from "./LeadQuotes";
 import { ScoreBar } from "./ScoreBar";
 
 const labels = fr.sales;
@@ -67,6 +68,7 @@ export function LeadSheet({ lead }: { lead: Lead }) {
           </dd>
         </div>
       </dl>
+      <LeadQuotes key={lead.id} leadId={lead.id} />
       <h3>{labels.followUps}</h3>
       {lead.follow_ups.length === 0 && (
         <p className="mut">{labels.noFollowUp}</p>

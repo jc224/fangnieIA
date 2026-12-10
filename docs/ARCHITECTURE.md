@@ -56,6 +56,10 @@ app/
     webhooks.py           # purge des payloads de webhook_event
     retention.py          # effacement des messages et prospects après la durée de conservation
     leads.py              # prospects : fiches, qualification, identités Messenger
+    catalog.py            # catalogue, import CSV, réglages des devis, montants autorisés
+    quotes.py             # devis : numéro, lignes, PDF, demande de validation
+    quote_pdf.py          # mise en page et rendu WeasyPrint
+    quote_sending.py      # envoi d'un devis validé
     scoring.py            # score par règles (MVP)
     followups.py          # relances : planification et arrêt
     followup_sending.py   # relances échues : validation puis envoi
@@ -173,9 +177,9 @@ Conventions : clé `id uuid default gen_random_uuid()`, `created_at timestamptz 
 | `message` | conversation_id, direction (`in`, `out`), author (`contact`, `agent`, `human`), text, external_id unique null, created_at |
 | `follow_up` | lead_id, interaction_id (message répondu : canal et fenêtre de 24 h), step (`d1`, `d3`, `d7`), due_at, status (`planned`, `pending_approval`, `sent`, `cancelled`, `failed`), approval_id null ; une seule ouverte par prospect et par étape |
 | `task` | title, due_at, done_at, lead_id null, created_by (`agent`, `user`) |
-| `product` | name, description, unit_price_gnf, active |
-| `quote` | lead_id, number (unique par tenant, ex. `D-2026-0001`), status (`draft`, `pending_approval`, `sent`, `accepted`, `paid`, `expired`), total_gnf, valid_until, pdf_path, approval_id null |
-| `quote_line` | quote_id, product_id null, label, quantity, unit_price_gnf, line_total_gnf |
+| `product` | name (unique par tenant), description, unit, unit_price_gnf, price_is_minimum, active ; seule source des prix |
+| `quote` | lead_id null (conservé si le prospect est effacé), number (unique par tenant, ex. `D-2026-0001`), status (`pending_approval`, `sent`, `cancelled`, `failed` ; puis `accepted`, `paid`), customer_name, total_gnf, deposit_gnf, valid_until, pdf_path |
+| `quote_line` | quote_id, position, label, unit, quantity, unit_price_gnf, line_total_gnf, price_is_minimum (copie du catalogue à la date du devis) |
 | `payment` | quote_id null, invoice_id null, provider (`djomy`), provider_ref unique, method (`orange_money`, `mtn_momo`, `paycard`), amount_gnf, status (`pending`, `paid`, `failed`), payment_url, paid_at, raw jsonb |
 | `invoice` | number, period_start, amount_gnf, status (`due`, `paid`, `overdue`) — abonnement Fangnie du tenant |
 
@@ -205,6 +209,8 @@ Conventions : clé `id uuid default gen_random_uuid()`, `created_at timestamptz 
 5. Cron horaire : passage en `expired` des demandes dépassées et remise en file des demandes approuvées jamais tentées.
 
 Règles d'exécution : `executed_at` est posé avant l'appel de l'exécuteur, une action n'est donc jamais tentée deux fois. Sans exécuteur enregistré, l'action est simulée en `CONNECTORS_MODE=fake` hors production, et passe en `failed` sinon. Le lien WhatsApp est signé et expire après 24 h ; il ne remplace pas la connexion.
+
+Les montants d'une réponse proposée par un agent sont contrôlés après coup (`agents/orchestrator.py`) : un montant absent du profil, du catalogue et des devis de la personne bloque le brouillon et transfère à un humain (`unknown_amount`). Les réglages des devis sont dans `tenant.quote_settings` (jsonb).
 
 ### 5.2 Message ou commentaire entrant
 

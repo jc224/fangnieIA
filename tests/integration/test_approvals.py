@@ -15,7 +15,7 @@ from app.models import ApprovalRequest, Event
 from app.worker import WorkerSettings
 from tests.conftest import LogIn
 
-ACTION = "send_quote"
+ACTION = "send_invoice"
 
 
 @pytest.fixture

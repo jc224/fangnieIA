@@ -6,10 +6,16 @@ soussou, is not detected, and the human validation stays the real control.
 
 import re
 import unicodedata
+from decimal import Decimal
 
 from app.schemas.social import BusinessProfile
 
 AMOUNT = re.compile(r"(\d[\d\s.,]*)(?:GNF|FG\b|francs?\b)", re.IGNORECASE)
+# "3,5 millions" or "350 mille".
+SPOKEN_AMOUNT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(milliard|million|mille)s?\b", re.IGNORECASE)
+MULTIPLIERS = {"mille": 10**3, "million": 10**6, "milliard": 10**9}
+# A large number is read as a price even without its currency.
+BARE_AMOUNT = re.compile(r"\d{1,3}(?:[ \u00a0\u202f.]\d{3})+|\d{5,}")
 # Words that are justified only when the profile applies them to the same thing.
 QUALIFIERS = [
     re.compile(pattern) for pattern in (r"gratuit\w*|\bgratos\b", r"garanti\w*", r"\boffert\w*")
@@ -41,6 +47,17 @@ def _fold(text: str) -> str:
 
 def amounts(text: str) -> set[str]:
     return {re.sub(r"\D", "", found) for found in AMOUNT.findall(text)}
+
+
+def prices(text: str) -> set[int]:
+    """Every figure that a reader would take for a price, in francs."""
+    found = {
+        int(Decimal(number.replace(",", ".")) * MULTIPLIERS[unit.lower()])
+        for number, unit in SPOKEN_AMOUNT.findall(text)
+    }
+    rest = SPOKEN_AMOUNT.sub(" ", text)
+    written = [*AMOUNT.findall(rest), *BARE_AMOUNT.findall(rest)]
+    return found | {int(digits) for one in written if (digits := re.sub(r"\D", "", one))}
 
 
 def _noun_before(folded: str, position: int) -> str:

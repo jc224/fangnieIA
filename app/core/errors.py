@@ -181,3 +181,34 @@ class TikTokRefused(AppError):
         super().__init__(code)
         self.code = code
         self.detail = TIKTOK_MESSAGES.get(code, "TikTok a refusé la demande.")
+
+
+class ProductNotFound(AppError):
+    status_code = 404
+    detail = "Produit introuvable au catalogue."
+
+
+class DuplicateProduct(AppError):
+    status_code = 409
+    detail = "Un produit porte déjà ce nom."
+
+
+class InvalidCsv(AppError):
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+class ProspectNotFound(AppError):
+    status_code = 404
+    detail = "Prospect introuvable."
+
+
+class QuoteNotFound(AppError):
+    status_code = 404
+    detail = "Devis introuvable."
+
+
+class PdfUnavailable(AppError):
+    status_code = 503
+    detail = "La création de PDF n'est pas disponible sur ce serveur."

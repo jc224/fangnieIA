@@ -17,7 +17,8 @@ from sqlalchemy import func, select
 from app.agents import sales, social
 from app.agents.base import run_agent
 from app.agents.tools.inbound_tools import Classification, classer_message
-from app.core import leads, replies
+from app.core import catalog, leads, replies, social_content
+from app.core.claims import prices
 from app.core.replies import Outcome
 from app.db import tenant_session
 from app.models import SocialInteraction
@@ -123,6 +124,13 @@ async def _for_sales(item: SocialInteraction, outcome: Outcome) -> bool:
         return await leads.is_qualifying(db, item.author_external_id)
 
 
+async def _quotes_unknown_price(item: SocialInteraction, draft: str) -> bool:
+    """A price that neither the catalog nor a quote of this person gives is never proposed."""
+    profile = await social_content.get_profile(item.tenant_id)
+    allowed = await catalog.known_amounts(item.tenant_id, profile, item.author_external_id)
+    return bool(prices(draft) - allowed)
+
+
 async def _draft(item: SocialInteraction, outcome: Outcome) -> Outcome:
     if await _for_sales(item, outcome):
         found = await sales.qualify(item, prompt_for(item))
@@ -130,6 +138,8 @@ async def _draft(item: SocialInteraction, outcome: Outcome) -> Outcome:
         draft = found.reply
     else:
         draft = await social.draft_reply(item.tenant_id, prompt_for(item))
+    if await _quotes_unknown_price(item, draft):
+        return replace(outcome, reason="unknown_amount", action=None)
     async with tenant_session(item.tenant_id) as db:
         return replace(outcome, draft=await replies.with_welcome(db, item, draft))
 
