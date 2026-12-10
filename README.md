@@ -200,6 +200,7 @@ Mise en route : `uv run alembic upgrade head` (migration `0010`) **avant** de re
 - Arret : tout message ou commentaire de la personne annule les relances restantes et retire la demande en attente ; apres un STOP, plus aucune. Une nouvelle sequence commence a la reponse suivante.
 - Ecran Vente : relances de la fiche et leur etat. Un refus abandonne une seule relance.
 - Essai en mode `fake` : simuler un message WhatsApp, valider la reponse, puis attendre l'echeance.
+- Essai reel du 10 decembre 2026 sur Messenger : message recu, reponse puis relance J+1 validees et envoyees. Echeance de la relance avancee a la main ; annulation par une reponse verifiee par les tests seulement.
 - Limites : textes de relance fixes ; modeles non soumis a Meta (connecteur simule) ; l'accord explicite exige par Meta pour les messages marketing WhatsApp n'est pas encore enregistre ; une reponse donnee directement hors de Fangnie n'arrete pas les relances.
 
 ## Etape 1.3 : TikTok et videos (avec connecteur simule)

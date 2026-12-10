@@ -120,7 +120,7 @@ Les identifiants entre crochets renvoient aux exigences du cahier des charges (`
 ### Étape 2.2 — Relances planifiées [VE-3, CU2]
 - `follow_up` J+1, J+3, J+7 créées automatiquement ; chaque relance passe en validation (première relance obligatoire en MVP) ; respect de la fenêtre WhatsApp 24 h (modèle approuvé sinon) ; arrêt si réponse ou STOP.
 - **Critère de fin** (= jalon S4) : un prospect est relancé après validation ; une réponse du prospect annule les relances suivantes (test).
-- [ ] Terminé
+- [x] Terminé
 
 ### Étape 2.3 — Catalogue et devis PDF [VE-2]
 - Écran catalogue (ajout, import CSV), outils `chercher_produit`, `obtenir_prix`, `generer_devis` : prix **uniquement** du catalogue, numérotation unique, PDF WeasyPrint aux couleurs du tenant.
