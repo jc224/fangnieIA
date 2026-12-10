@@ -1,4 +1,4 @@
-"""Validation and publication of the Facebook posts.
+"""Validation and publication of the Facebook posts, and the steps shared with TikTok.
 
 A post is only sent by the executor of an approved request: it stores the approved
 message, and the cron never sends anything else.
@@ -55,7 +55,7 @@ async def _page(db: AsyncSession, account_id: UUID | None) -> SocialAccount:
     return pages[0]
 
 
-async def _reserve(db: AsyncSession, post_id: UUID, account_id: UUID) -> None:
+async def reserve(db: AsyncSession, post_id: UUID, account_id: UUID | None) -> None:
     """Atomic, so that two submissions cannot create two requests."""
     reserved = await db.scalar(
         update(SocialPost)
@@ -65,6 +65,7 @@ async def _reserve(db: AsyncSession, post_id: UUID, account_id: UUID) -> None:
             account_id=account_id,
             message=None,
             external_post_id=None,
+            tiktok_options=None,
             attempted_at=None,
             published_at=None,
             error=None,
@@ -84,7 +85,7 @@ async def submit(tenant_id: UUID, post_id: UUID, account_id: UUID | None) -> Soc
         if post.platform != "facebook":
             raise UnsupportedPlatform
         page = await _page(db, account_id)
-        await _reserve(db, post_id, page.id)
+        await reserve(db, post_id, page.id)
         photo = " (avec photo)" if post.media_id else ""
         approval_id = await approvals.add_request(
             db,
@@ -101,7 +102,7 @@ async def submit(tenant_id: UUID, post_id: UUID, account_id: UUID | None) -> Soc
 
 
 @approvals.register_closer(ACTION)
-async def _release(db: AsyncSession, params: dict[str, Any], status: str) -> None:
+async def release(db: AsyncSession, params: dict[str, Any], status: str) -> None:
     """A refused publication is marked so; an expired one is a draft again."""
     await db.execute(
         update(SocialPost)
@@ -125,7 +126,7 @@ async def _publish_approved(tenant_id: UUID, params: dict[str, Any], message: st
     await deliver(tenant_id, post_id)
 
 
-async def _claim(tenant_id: UUID, post_id: UUID) -> SocialPost | None:
+async def claim(tenant_id: UUID, post_id: UUID) -> SocialPost | None:
     """attempted_at marks the attempt: a message is never sent twice, even after a crash."""
     async with tenant_session(tenant_id) as db:
         claimed: SocialPost | None = await db.scalar(
@@ -141,7 +142,7 @@ async def _claim(tenant_id: UUID, post_id: UUID) -> SocialPost | None:
     return claimed
 
 
-async def _change(tenant_id: UUID, post_id: UUID, event: str, **values: Any) -> bool:
+async def change(tenant_id: UUID, post_id: UUID, event: str, **values: Any) -> bool:
     """Only a scheduled post moves on, so that a result is recorded and reported once."""
     async with tenant_session(tenant_id) as db:
         changed = await db.scalar(
@@ -155,8 +156,8 @@ async def _change(tenant_id: UUID, post_id: UUID, event: str, **values: Any) -> 
     return changed is not None
 
 
-async def _fail(tenant_id: UUID, post_id: UUID, error: str) -> None:
-    if await _change(tenant_id, post_id, "social_post.failed", status="failed", error=error):
+async def fail(tenant_id: UUID, post_id: UUID, error: str) -> None:
+    if await change(tenant_id, post_id, "social_post.failed", status="failed", error=error):
         await enqueue("notify_publication_failure_task", tenant_id, post_id)
 
 
@@ -177,25 +178,25 @@ async def deliver(tenant_id: UUID, post_id: UUID) -> None:
     """Publish now, schedule on Facebook, or leave the post to the cron."""
     async with tenant_session(tenant_id) as db:
         post = await db.get(SocialPost, post_id)
-    if post is None:
+    if post is None or post.platform != "facebook":
         return
     lead = post.scheduled_at - datetime.now(UTC)
     if lead > MAX_LEAD or timedelta() < lead < MIN_LEAD:
         return
-    claimed = await _claim(tenant_id, post_id)
+    claimed = await claim(tenant_id, post_id)
     if claimed is None:
         return
     when = claimed.scheduled_at if lead >= MIN_LEAD else None
     try:
         external_id = await _send(tenant_id, claimed, when)
     except Exception as failure:
-        await _fail(tenant_id, post_id, type(failure).__name__)
+        await fail(tenant_id, post_id, type(failure).__name__)
         raise
     values: dict[str, Any] = {"external_post_id": external_id}
     if when is None:
         values |= {"status": "published", "published_at": datetime.now(UTC)}
     event = "social_post.published" if when is None else "social_post.scheduled"
-    await _change(tenant_id, post_id, event, **values)
+    await change(tenant_id, post_id, event, **values)
 
 
 async def _is_online(tenant_id: UUID, post: SocialPost) -> bool:
@@ -217,7 +218,7 @@ async def _is_online(tenant_id: UUID, post: SocialPost) -> bool:
 async def _confirm(tenant_id: UUID, post: SocialPost) -> None:
     """Check that a post Facebook had to publish by itself is online."""
     if await _is_online(tenant_id, post):
-        await _change(
+        await change(
             tenant_id,
             post.id,
             "social_post.published",
@@ -225,11 +226,13 @@ async def _confirm(tenant_id: UUID, post: SocialPost) -> None:
             published_at=post.scheduled_at,
         )
     elif post.scheduled_at <= datetime.now(UTC) - GRACE:
-        await _fail(tenant_id, post.id, "NotConfirmed")
+        await fail(tenant_id, post.id, "NotConfirmed")
 
 
 async def _scheduled(tenant_id: UUID, *conditions: ColumnElement[bool]) -> Sequence[SocialPost]:
-    query = select(SocialPost).where(SocialPost.status == "scheduled", *conditions)
+    query = select(SocialPost).where(
+        SocialPost.status == "scheduled", SocialPost.platform == "facebook", *conditions
+    )
     async with tenant_session(tenant_id) as db:
         return (await db.scalars(query)).all()
 
@@ -245,15 +248,18 @@ async def _publish_due(tenant_id: UUID) -> None:
             logger.exception("publication of post %s failed", post.id)
     unsent = SocialPost.external_post_id.is_(None)
     for post in await _scheduled(tenant_id, unsent, SocialPost.attempted_at <= now - GRACE):
-        await _fail(tenant_id, post.id, "Interrupted")
+        await fail(tenant_id, post.id, "Interrupted")
     sent = SocialPost.external_post_id.is_not(None)
     for post in await _scheduled(tenant_id, sent, SocialPost.scheduled_at <= now):
         await _confirm(tenant_id, post)
 
 
+async def active_tenants() -> Sequence[UUID]:
+    async with global_session() as db:
+        return (await db.scalars(select(Tenant.id).where(Tenant.status == "active"))).all()
+
+
 async def publish_due() -> None:
     """Every five minutes, one tenant at a time under RLS."""
-    async with global_session() as db:
-        tenant_ids = (await db.scalars(select(Tenant.id).where(Tenant.status == "active"))).all()
-    for tenant_id in tenant_ids:
+    for tenant_id in await active_tenants():
         await _publish_due(tenant_id)

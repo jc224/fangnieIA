@@ -103,7 +103,7 @@ class PostNotFound(AppError):
 
 class MediaNotFound(AppError):
     status_code = 404
-    detail = "Photo introuvable."
+    detail = "Fichier introuvable."
 
 
 class PostNotEditable(AppError):
@@ -128,3 +128,51 @@ class PageChoiceRequired(AppError):
 
 class InvalidPhoto(AppError):
     detail = "Photo refusée : JPEG ou PNG de 4 Mo au plus."
+
+
+class InvalidVideo(AppError):
+    detail = "Vidéo refusée : fichier MP4 ou MOV lisible attendu."
+
+
+class VideoTooLarge(AppError):
+    status_code = 413
+    detail = "Vidéo trop lourde."
+
+
+class VideoRequired(AppError):
+    status_code = 409
+    detail = "Importez d'abord la vidéo."
+
+
+class NoTikTokConnected(AppError):
+    status_code = 409
+    detail = "Connectez d'abord un compte TikTok."
+
+
+class TikTokOptionsRefused(AppError):
+    status_code = 409
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+TIKTOK_MESSAGES = {
+    "spam_risk_too_many_posts": "TikTok : limite de publications du jour atteinte.",
+    "spam_risk_user_banned_from_posting": "TikTok interdit à ce compte de publier.",
+    "reached_active_user_cap": "TikTok : quota du jour de l'application atteint.",
+    "unaudited_client_can_only_post_to_private_accounts": (
+        "Application non auditée : passez le compte TikTok en privé ou partagez à la main."
+    ),
+    "access_token_invalid": "Reconnectez le compte TikTok.",
+    "scope_not_authorized": "Reconnectez le compte TikTok en autorisant la publication.",
+}
+
+
+class TikTokRefused(AppError):
+    status_code = 502
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+        self.detail = TIKTOK_MESSAGES.get(code, "TikTok a refusé la demande.")

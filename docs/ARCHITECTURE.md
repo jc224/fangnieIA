@@ -54,7 +54,9 @@ app/
     security.py           # OTP, sessions, vérification de signatures de webhooks
     storage.py            # save()/open()/url() des fichiers
     webhooks.py           # purge des payloads de webhook_event
-    retention.py          # effacement des commentaires et messages après la durée de conservation
+    retention.py          # effacement des messages et prospects après la durée de conservation
+    leads.py              # prospects issus des pages
+    statistics.py         # relevé quotidien et tableau des publications
     errors.py
   agents/
     base.py               # Tool (nom, schéma Pydantic, risque, fonction), boucle run_agent()
@@ -153,17 +155,17 @@ Conventions : clé `id uuid default gen_random_uuid()`, `created_at timestamptz 
 | Table | Colonnes principales |
 |---|---|
 | `social_account` | platform (`facebook`, `tiktok` ; `instagram` en V1), external_id, name, access_token_enc bytea, refresh_token_enc bytea, token_expires_at (date à partir de laquelle il faut se reconnecter, nulle pour une page Facebook), scopes text[], unique(platform, external_id) : une page n'appartient qu'à un tenant, qui reçoit ses webhooks. Le statut `connected` / `expired` est calculé par l'API |
-| `media_asset` | storage_path, mime, size_bytes (photos ; type et durée des vidéos à l'étape 1.3) |
-| `social_post` | platform, status (`draft`, `pending_approval`, `scheduled`, `published`, `failed`, `rejected`), theme, format (`text`, `photo`, `video`), text, text_soussou, hashtags text[], call_to_action, media_idea, scheduled_at, week_of date null (semaine générée), account_id, media_id, message (texte validé, écrit par le seul exécuteur), attempted_at (tentative unique), published_at, external_post_id, error |
-| `social_interaction` | account_id, kind (`comment`, `message`), external_id (unique par tenant), author_name, author_external_id, text, received_at, intent, confidence, urgency (`normal`, `high`, `critical`), status (`new`, `draft_ready`, `replied`, `hidden`, `escalated`, `ignored`), escalation_reason, reply_draft, attempted_at (tentative unique). `lead_id` viendra à l'étape 1.5 |
-| `post_metric` | post_id, captured_at, reach, views, reactions, comments, shares, clicks |
+| `media_asset` | storage_path, mime, size_bytes, duration_s (vidéos seulement) |
+| `social_post` | platform, status (`draft`, `pending_approval`, `scheduled`, `published`, `failed`, `rejected`), theme, format (`text`, `photo`, `video`), text, text_soussou, hashtags text[], call_to_action, media_idea, scheduled_at, week_of date null (semaine générée), account_id, media_id, message (texte validé, écrit par le seul exécuteur), tiktok_options jsonb (mode `direct` / `manual` et réglages validés), attempted_at (tentative unique), published_at, external_post_id, error |
+| `social_interaction` | account_id, kind (`comment`, `message`), external_id (unique par tenant), author_name, author_external_id, post_external_id (publication commentée), text, received_at, intent, confidence, urgency (`normal`, `high`, `critical`), status (`new`, `draft_ready`, `replied`, `hidden`, `escalated`, `ignored`), escalation_reason, reply_draft, attempted_at (tentative unique) |
+| `post_metric` | post_id, captured_on (un relevé par jour), reach, views, clicks (nuls si Facebook ne les donne pas), reactions, comments, shares. `social_post.story_id` : identifiant de la publication sur la page |
 
 ### CRM et vente (module 2)
 
 | Table | Colonnes principales |
 |---|---|
-| `contact` | name, phone, email, company, sector, source (`facebook`, `tiktok`, `messenger`, `whatsapp`, `web`, `manual`), external_ids jsonb, marketing_opt_in bool, opted_out_at |
-| `lead` | contact_id, stage (`new`, `contacted`, `qualified`, `quote_sent`, `negotiation`, `won`, `lost`), need, budget_gnf, timeline, decision_maker, score int (0–100, règles en MVP), temperature (`hot`, `warm`, `cold`), estimated_value_gnf, source_interaction_id null, owner_user_id null, last_activity_at |
+| `contact` | étape 1.5 : name, source (`facebook`, `messenger`), external_id (unique par tenant). Étape 2 : phone, email, company, sector, autres sources, marketing_opt_in, opted_out_at |
+| `lead` | étape 1.5 : contact_id, stage (`new`, `contacted`, `qualified`, `quote_sent`, `negotiation`, `won`, `lost`), source_interaction_id null, last_activity_at. Étape 2 : need, budget_gnf, timeline, decision_maker, score int (0–100, règles en MVP), temperature (`hot`, `warm`, `cold`), estimated_value_gnf, owner_user_id null |
 | `conversation` | contact_id, channel (`whatsapp`, `messenger`, `web`), current_agent, summary (résumé glissant), last_inbound_at (fenêtre 24 h), status (`open`, `human`, `closed`) |
 | `message` | conversation_id, direction (`in`, `out`), author (`contact`, `agent`, `human`), text, external_id unique null, created_at |
 | `follow_up` | lead_id, step (`d1`, `d3`, `d7`), due_at, status (`planned`, `pending_approval`, `sent`, `cancelled`), approval_id null |
@@ -178,7 +180,7 @@ Conventions : clé `id uuid default gen_random_uuid()`, `created_at timestamptz 
 
 | Table | Colonnes principales |
 |---|---|
-| `approval_request` | agent, action_type (`publish_facebook`, `publish_tiktok`, `reply_comment`, `reply_message`, `hide_comment`, `send_follow_up`, `send_quote`, `create_payment_link`, …), target_label, params jsonb, draft text, final text null, status (`pending`, `approved`, `rejected`, `expired`, `executed`, `failed`), expires_at (défaut +24 h), decided_by, decided_at, executed_at, error |
+| `approval_request` | agent, action_type (`publish_facebook`, `publish_tiktok`, `reply_comment`, `reply_message`, `hide_comment`, `send_private_reply`, `send_follow_up`, `send_quote`, `create_payment_link`, …), target_label, params jsonb, draft text, final text null, status (`pending`, `approved`, `rejected`, `expired`, `executed`, `failed`), expires_at (défaut +24 h), decided_by, decided_at, executed_at, error |
 | `event` | id bigserial, type (`message.received`, `post.published`, `approval.decided`, `lead.created`, `payment.paid`, …), entity_type, entity_id, payload jsonb, created_at — **append-only** (pas d'UPDATE/DELETE accordé à `fangni_app`) |
 | `agent_run` | agent, conversation_id null, trigger, status, tool_calls_count, started_at, ended_at, error |
 | `tool_call` | agent_run_id, name, args jsonb, result jsonb, risk (`read`, `write`, `sensitive`), duration_ms, error |
@@ -209,6 +211,10 @@ Conservation (cahier §11.1) : cron quotidien, un `tenant_session` par tenant (`
 
 Webhook Meta (`/webhooks/meta`) : une ligne `webhook_event` par élément de `entry`, car une même livraison peut concerner plusieurs tenants ; la clé d'idempotence est l'empreinte de cet élément. Le worker (`process_webhook_task`) rattache l'événement au tenant propriétaire de la page puis crée les `social_interaction`.
 
+Prospects [RS-7] : à l'enregistrement de la décision, une intention « vente » crée `contact` + `lead` (`core/leads.py`), une fois par personne. Pour un commentaire, la même transaction ajoute une demande `send_private_reply` (réponse privée Messenger : un seul message, 7 jours au plus après le commentaire). La conservation efface la fiche 24 mois après le dernier message de la personne.
+
+Statistiques [RS-8] : cron quotidien (`core/statistics.py`), connecteur `post_statistics` (insights `post_total_media_view_unique`, `post_media_view`, `post_clicks`, avec `read_insights` ; réactions, commentaires et partages par les champs de la publication). `GET /api/v1/social/statistics` calcule le top 3 et le flop 3 de la semaine.
+
 ### 5.2 bis Connexion d'un réseau social
 
 `POST /api/v1/social/{platform}/connect` (propriétaire) crée un `state` à usage unique (Redis, 10 min) lié au tenant et renvoie l'URL d'autorisation. Le réseau renvoie le navigateur sur `GET /api/v1/social/{platform}/callback`, qui échange le code, chiffre les jetons (`core/crypto.py`), enregistre les comptes puis redirige vers `/reseaux`. En mode fake, l'URL d'autorisation est directement ce retour. `app/core/social.py` choisit le connecteur réel ou fake. Détails des autorisations : `docs/PLATFORMS.md`.
@@ -219,7 +225,9 @@ Bouton ou cron du dimanche 18 h → `agents/social.py` → le modèle appelle `p
 
 ### 5.3 Publication programmée
 
-« Envoyer en validation » passe le `social_post` en `pending_approval` et crée l'`approval_request` `publish_facebook` dans la même transaction. L'exécuteur (`core/publication.py`) enregistre le message validé, passe en `scheduled`, puis : programmation native Facebook entre 11 min et 29 jours ; publication immédiate si l'heure est passée ; sinon le cron (toutes les 5 min) s'en charge. Le même cron confirme les publications programmées. `attempted_at` garantit une seule tentative. Échec, interruption ou absence de confirmation 15 min après l'heure → `failed` + alerte (RS-4). Refus → `rejected`, expiration → `draft`. TikTok (étape 1.3) : Content Posting API, mode privé tant que l'audit n'est pas passé, sinon lien de partage manuel.
+« Envoyer en validation » passe le `social_post` en `pending_approval` et crée l'`approval_request` `publish_facebook` dans la même transaction. L'exécuteur (`core/publication.py`) enregistre le message validé, passe en `scheduled`, puis : programmation native Facebook entre 11 min et 29 jours ; publication immédiate si l'heure est passée ; sinon le cron (toutes les 5 min) s'en charge. Le même cron confirme les publications programmées. `attempted_at` garantit une seule tentative. Échec, interruption ou absence de confirmation 15 min après l'heure → `failed` + alerte (RS-4). Refus → `rejected`, expiration → `draft`.
+
+TikTok [RS-4, RS-5] : `POST /social/videos` (type, taille et durée vérifiés par `core/videos.py`) → brouillon → légende proposée (outil `proposer_legende`) → `publish_tiktok` (`core/tiktok_publication.py`), qui fige vidéo, légende et réglages. Les règles de partage TikTok sont contrôlées côté serveur à la soumission puis avant l'envoi, avec les réglages du créateur relus. Mode `direct` : Content Posting API (`FILE_UPLOAD` par morceaux) à l'heure prévue, puis suivi du statut par le cron ; visibilité privée seule tant que `TIKTOK_AUDITED=false`. Mode `manual` : aucun appel à TikTok, partage depuis le téléphone puis confirmation. Le jeton d'accès (2 h) est renouvelé avant usage, sous verrou de ligne.
 
 ### 5.4 Paiement Djomy
 
@@ -281,8 +289,10 @@ DJOMY_API_KEY=
 DJOMY_SECRET=
 DJOMY_BASE_URL=
 SENTRY_DSN=
+TIKTOK_AUDITED=false            # true après l'audit TikTok
+VIDEO_MAX_MB=100                # taille maximale d'une vidéo importée
 CONVERSATION_RETENTION_MONTHS=24 # effacement des commentaires et messages
-DATA_DIR=data                   # photos, partagé par api et worker
+DATA_DIR=data                   # photos et vidéos, partagé par api et worker
 ```
 
 ## 8. Déploiement

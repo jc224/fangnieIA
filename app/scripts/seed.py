@@ -31,13 +31,10 @@ PENDING_APPROVALS = [
         ),
     },
     {
-        "agent": "social",
-        "action_type": "publish_tiktok",
-        "target_label": "Page Fangnie",
-        "draft": (
-            "Nouveau : parlez à Fangnie en soussou ! L'assistant vocal comprend vos clients, "
-            "même ceux qui préfèrent ne pas écrire.\n#Guinée #Conakry #Fangnie"
-        ),
+        "agent": "sales",
+        "action_type": "send_quote",
+        "target_label": "Mamadou Diallo",
+        "draft": "Bonjour M. Diallo, voici le devis demandé. Nous restons à votre disposition.",
     },
 ]
 

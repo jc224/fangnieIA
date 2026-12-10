@@ -8,9 +8,10 @@ from sqlalchemy import or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import events
-from app.core.errors import WeekAlreadyPlanned
+from app.core.errors import PostNotEditable, PostNotFound, WeekAlreadyPlanned
 from app.db import global_session, tenant_session
 from app.models import SocialPost, Tenant
+from app.models.social import EDITABLE_STATUSES
 from app.schemas.social import BusinessProfile
 
 UPCOMING_LIMIT = 50
@@ -76,6 +77,29 @@ async def save_post(tenant_id: UUID, post: SocialPost) -> SocialPost:
     async with tenant_session(tenant_id) as db:
         await _add(db, tenant_id, [post])
     return post
+
+
+async def editable_video_post(tenant_id: UUID, post_id: UUID) -> SocialPost:
+    async with tenant_session(tenant_id) as db:
+        post = await db.get(SocialPost, post_id)
+    if post is None:
+        raise PostNotFound
+    if post.platform != "tiktok" or post.status not in EDITABLE_STATUSES:
+        raise PostNotEditable
+    return post
+
+
+async def save_caption(tenant_id: UUID, post_id: UUID, caption: str, hashtags: list[str]) -> None:
+    async with tenant_session(tenant_id) as db:
+        changed = await db.scalar(
+            update(SocialPost)
+            .where(SocialPost.id == post_id, SocialPost.status.in_(EDITABLE_STATUSES))
+            .values(text=caption, call_to_action="", hashtags=hashtags)
+            .returning(SocialPost.id)
+        )
+        if changed is None:
+            raise PostNotEditable
+        events.record(db, tenant_id, "social_post.caption_proposed", "social_post", post_id)
 
 
 async def upcoming_posts(tenant_id: UUID) -> Sequence[SocialPost]:

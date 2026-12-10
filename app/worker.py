@@ -8,7 +8,13 @@ from arq.connections import RedisSettings
 
 from app.agents import orchestrator, social
 from app.config import get_settings
-from app.core import approvals, publication, social_content, statistics
+from app.core import (
+    approvals,
+    publication,
+    social_content,
+    statistics,
+    tiktok_publication,
+)
 from app.core.errors import AppError, WeekAlreadyPlanned
 from app.core.notifications import notify_owners
 from app.core.queue import enqueue
@@ -64,6 +70,7 @@ async def notify_budget_alert_task(ctx: dict[str, Any], tenant_id: UUID) -> None
 
 async def publish_due_posts_task(ctx: dict[str, Any]) -> None:
     await publication.publish_due()
+    await tiktok_publication.publish_due()
 
 
 async def notify_publication_failure_task(
@@ -72,8 +79,7 @@ async def notify_publication_failure_task(
     link = f"{get_settings().app_base_url}/reseaux"
     await notify_owners(
         tenant_id,
-        "Fangnie : une publication Facebook a échoué. "
-        f"Vérifiez la page avant de la renvoyer : {link}",
+        f"Fangnie : une publication a échoué. Vérifiez le réseau avant de la renvoyer : {link}",
     )
 
 
@@ -111,6 +117,8 @@ async def on_startup(ctx: dict[str, Any]) -> None:
 class WorkerSettings:
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     timezone = UTC
+    # A video upload over a slow link outlasts the 5 minutes of arq.
+    job_timeout = 900
     on_startup = on_startup
     functions = [
         execute_approval_task,

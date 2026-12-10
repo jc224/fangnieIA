@@ -12,6 +12,7 @@ import { Login } from "./pages/Login/Login";
 import { Sales } from "./pages/Sales/Sales";
 import { Settings } from "./pages/Social/Settings";
 import { Social } from "./pages/Social/Social";
+import { TikTokVideo } from "./pages/Social/TikTokVideo";
 
 const PAGES: Partial<Record<PageKey, ReactNode>> = {
   home: <Home />,
@@ -43,6 +44,7 @@ export default function App() {
                 />
               ))}
               <Route path="/reseaux/reglages" element={<Settings />} />
+              <Route path="/reseaux/video" element={<TikTokVideo />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Route>

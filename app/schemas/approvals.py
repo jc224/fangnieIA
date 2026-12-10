@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, StringConstraints
 
 from app.models import ApprovalRequest
-from app.schemas.social import media_url
+from app.schemas.social import TikTokOptions, media_url
 
 MessageText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)
@@ -34,6 +34,8 @@ class Approval(BaseModel):
     created_at: datetime
     expires_at: datetime
     media_url: str | None
+    # Choices of a TikTok publication, shown before validating.
+    tiktok_options: TikTokOptions | None
     # Claims of a publication or answer that the business profile does not justify.
     warnings: list[str]
     # What the person wrote, when the request answers a comment or a message.
@@ -48,6 +50,7 @@ class Approval(BaseModel):
             "text": current_text(request),
             "warnings": warnings,
             "media_url": media_url(request.params.get("media_id")),
+            "tiktok_options": request.params.get("options"),
         }
         stored = set(cls.model_fields) - set(computed)
         values = {name: getattr(request, name) for name in stored}

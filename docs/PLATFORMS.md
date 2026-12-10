@@ -14,6 +14,7 @@ Documentation officielle consultée le 9 décembre 2026. Les liens sont repris e
 | `pages_manage_engagement` | Répondre aux commentaires ou les masquer après validation | 1.4 |
 | `pages_messaging` | Répondre sur Messenger après validation, dans les 24 h | 1.4 |
 | `business_management` | Citée par la documentation Messenger pour les conversations | 1.4 |
+| `read_insights` | Portée, vues et clics des publications de la page | 1.5 |
 
 Champs de webhook de la page : `feed`, `messages`. L'option « Require App Secret » ne doit pas être activée (`appsecret_proof` n'est pas envoyé).
 

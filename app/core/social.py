@@ -15,6 +15,7 @@ from app.connectors.base import (
     PageResponder,
     PageStatistics,
     SocialConnector,
+    VideoPublisher,
 )
 from app.connectors.meta import FakeMeta, Meta
 from app.connectors.tiktok import FakeTikTok, TikTok
@@ -46,6 +47,10 @@ def _live() -> bool:
 
 def get_connector(platform: Platform) -> SocialConnector:
     return _LIVE[platform]() if _live() else _FAKE[platform]()
+
+
+def get_video_publisher() -> VideoPublisher:
+    return TikTok() if _live() else FakeTikTok()
 
 
 def get_page_publisher() -> PagePublisher:

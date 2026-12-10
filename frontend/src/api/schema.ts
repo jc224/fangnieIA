@@ -309,7 +309,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read Social Media */
+        /**
+         * Read Social Media
+         * @description FileResponse answers byte ranges, which video players on phones require.
+         */
         get: operations["read_social_media_api_v1_social_media__media_id__get"];
         put?: never;
         post?: never;
@@ -347,6 +350,117 @@ export interface paths {
         put?: never;
         /** Connect Social Account */
         post: operations["connect_social_account_api_v1_social__platform__connect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/tiktok/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Tiktok Settings */
+        get: operations["read_tiktok_settings_api_v1_social_tiktok_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/tiktok/creator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Tiktok Creator
+         * @description Read from TikTok each time the publication screen is opened.
+         */
+        get: operations["read_tiktok_creator_api_v1_social_tiktok_creator_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Social Video
+         * @description The body is the file itself; it creates a draft unless one is given.
+         */
+        post: operations["import_social_video_api_v1_social_videos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/posts/{post_id}/caption": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose Video Caption */
+        post: operations["propose_video_caption_api_v1_social_posts__post_id__caption_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/posts/{post_id}/tiktok": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Tiktok Video
+         * @description Send to validation; the video only leaves once approved.
+         */
+        post: operations["submit_tiktok_video_api_v1_social_posts__post_id__tiktok_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/posts/{post_id}/shared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Tiktok Share */
+        post: operations["confirm_tiktok_share_api_v1_social_posts__post_id__shared_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -406,6 +520,7 @@ export interface components {
             expires_at: string;
             /** Media Url */
             media_url: string | null;
+            tiktok_options: components["schemas"]["TikTokOptions"] | null;
             /** Warnings */
             warnings: string[];
             /** Context */
@@ -459,6 +574,11 @@ export interface components {
              */
             forbidden_topics: string;
         };
+        /** CaptionRequest */
+        CaptionRequest: {
+            /** Description */
+            description: string;
+        };
         /** CodeRequest */
         CodeRequest: {
             /** Phone */
@@ -479,6 +599,21 @@ export interface components {
             today_usd: number;
             /** Month Usd */
             month_usd: number;
+        };
+        /** CreatorInfoOut */
+        CreatorInfoOut: {
+            /** Nickname */
+            nickname: string;
+            /** Privacy Options */
+            privacy_options: ("PUBLIC_TO_EVERYONE" | "MUTUAL_FOLLOW_FRIENDS" | "FOLLOWER_OF_CREATOR" | "SELF_ONLY")[];
+            /** Comment Disabled */
+            comment_disabled: boolean;
+            /** Duet Disabled */
+            duet_disabled: boolean;
+            /** Stitch Disabled */
+            stitch_disabled: boolean;
+            /** Max Duration S */
+            max_duration_s: number;
         };
         /** DraftRequest */
         DraftRequest: {
@@ -709,6 +844,8 @@ export interface components {
             message: string | null;
             /** Media Url */
             media_url: string | null;
+            /** Tiktok Mode */
+            tiktok_mode: ("direct" | "manual") | null;
             /** Warnings */
             warnings: string[];
         };
@@ -747,6 +884,102 @@ export interface components {
             by_agent: components["schemas"]["CostLine"][];
             /** By Model */
             by_model: components["schemas"]["CostLine"][];
+        };
+        /** TikTokOptions */
+        TikTokOptions: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "direct" | "manual";
+            /** Privacy Level */
+            privacy_level?: ("PUBLIC_TO_EVERYONE" | "MUTUAL_FOLLOW_FRIENDS" | "FOLLOWER_OF_CREATOR" | "SELF_ONLY") | null;
+            /**
+             * Allow Comment
+             * @default false
+             */
+            allow_comment: boolean;
+            /**
+             * Allow Duet
+             * @default false
+             */
+            allow_duet: boolean;
+            /**
+             * Allow Stitch
+             * @default false
+             */
+            allow_stitch: boolean;
+            /**
+             * Disclose
+             * @default false
+             */
+            disclose: boolean;
+            /**
+             * Your Brand
+             * @default false
+             */
+            your_brand: boolean;
+            /**
+             * Branded
+             * @default false
+             */
+            branded: boolean;
+        };
+        /** TikTokSettings */
+        TikTokSettings: {
+            /** Audited */
+            audited: boolean;
+            /** Video Max Mb */
+            video_max_mb: number;
+        };
+        /** TikTokSubmission */
+        TikTokSubmission: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "direct" | "manual";
+            /** Privacy Level */
+            privacy_level?: ("PUBLIC_TO_EVERYONE" | "MUTUAL_FOLLOW_FRIENDS" | "FOLLOWER_OF_CREATOR" | "SELF_ONLY") | null;
+            /**
+             * Allow Comment
+             * @default false
+             */
+            allow_comment: boolean;
+            /**
+             * Allow Duet
+             * @default false
+             */
+            allow_duet: boolean;
+            /**
+             * Allow Stitch
+             * @default false
+             */
+            allow_stitch: boolean;
+            /**
+             * Disclose
+             * @default false
+             */
+            disclose: boolean;
+            /**
+             * Your Brand
+             * @default false
+             */
+            your_brand: boolean;
+            /**
+             * Branded
+             * @default false
+             */
+            branded: boolean;
+            /** Caption */
+            caption: string;
+            /**
+             * Consent
+             * @constant
+             */
+            consent: true;
+            /** Scheduled At */
+            scheduled_at?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1331,7 +1564,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/octet-stream": string;
+                };
             };
             /** @description Validation Error */
             422: {
@@ -1382,6 +1617,182 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Authorization"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_tiktok_settings_api_v1_social_tiktok_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TikTokSettings"];
+                };
+            };
+        };
+    };
+    read_tiktok_creator_api_v1_social_tiktok_creator_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatorInfoOut"];
+                };
+            };
+        };
+    };
+    import_social_video_api_v1_social_videos_post: {
+        parameters: {
+            query?: {
+                post_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_video_caption_api_v1_social_posts__post_id__caption_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_tiktok_video_api_v1_social_posts__post_id__tiktok_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TikTokSubmission"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_tiktok_share_api_v1_social_posts__post_id__shared_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPostOut"];
                 };
             };
             /** @description Validation Error */

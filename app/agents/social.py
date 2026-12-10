@@ -6,7 +6,11 @@ from uuid import UUID
 
 from app.agents.base import run_agent
 from app.agents.tools.inbound_tools import proposer_reponse
-from app.agents.tools.social_tools import proposer_calendrier, rediger_publication
+from app.agents.tools.social_tools import (
+    proposer_calendrier,
+    proposer_legende,
+    rediger_publication,
+)
 from app.core import social_content
 from app.core.errors import ProfileIncomplete, WeekAlreadyPlanned
 from app.models import SocialPost
@@ -67,6 +71,25 @@ async def draft_post(tenant_id: UUID, request: DraftRequest) -> SocialPost:
         writer=request.careful,
     )
     return saved[0]
+
+
+async def caption_video(tenant_id: UUID, post_id: UUID, description: str) -> SocialPost:
+    """The model does not see the video: it writes from the description given."""
+    profile = await _profile(tenant_id)
+    await social_content.editable_video_post(tenant_id, post_id)
+    prompt = (
+        f"{_context(profile)}\n\nPropose la légende et les hashtags d'une vidéo TikTok. "
+        f"Description de la vidéo donnée par l'utilisateur :\n{description}"
+    )
+    await run_agent(
+        tenant_id,
+        agent=AGENT,
+        trigger="social.caption",
+        system=SYSTEM_PROMPT,
+        prompt=prompt,
+        tool=proposer_legende(tenant_id, profile, post_id),
+    )
+    return await social_content.editable_video_post(tenant_id, post_id)
 
 
 async def draft_reply(tenant_id: UUID, received: str) -> str:

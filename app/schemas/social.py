@@ -67,6 +67,52 @@ class Submission(BaseModel):
     account_id: UUID | None = None
 
 
+PrivacyLevel = Literal[
+    "PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY"
+]
+# TikTok counts the caption in UTF-16 units.
+TIKTOK_CAPTION_MAX = 2200
+
+
+class TikTokOptions(BaseModel):
+    # "manual": the validated video is shared by hand from the phone.
+    mode: Literal["direct", "manual"]
+    # Chosen by the user, never preselected; the other choices only apply to "direct".
+    privacy_level: PrivacyLevel | None = None
+    allow_comment: bool = False
+    allow_duet: bool = False
+    allow_stitch: bool = False
+    disclose: bool = False
+    your_brand: bool = False
+    branded: bool = False
+
+
+class TikTokSubmission(TikTokOptions):
+    caption: str = Field(min_length=1, max_length=TIKTOK_CAPTION_MAX)
+    # Nothing goes to TikTok without this explicit agreement.
+    consent: Literal[True]
+    # As soon as validated when empty.
+    scheduled_at: AwareDatetime | None = None
+
+
+class TikTokSettings(BaseModel):
+    audited: bool
+    video_max_mb: int
+
+
+class CreatorInfoOut(BaseModel):
+    nickname: str
+    privacy_options: list[PrivacyLevel]
+    comment_disabled: bool
+    duet_disabled: bool
+    stitch_disabled: bool
+    max_duration_s: int
+
+
+class CaptionRequest(BaseModel):
+    description: str = Field(min_length=3, max_length=600)
+
+
 class SocialPostOut(BaseModel):
     id: UUID
     platform: Platform
@@ -82,12 +128,18 @@ class SocialPostOut(BaseModel):
     # The approved message, once validated.
     message: str | None
     media_url: str | None
+    # How a validated TikTok video leaves.
+    tiktok_mode: Literal["direct", "manual"] | None
     # Claims that the business profile does not justify.
     warnings: list[str]
 
     @classmethod
     def from_model(cls, post: SocialPost, warnings: list[str]) -> "SocialPostOut":
-        computed = {"warnings": warnings, "media_url": media_url(post.media_id)}
+        computed = {
+            "warnings": warnings,
+            "media_url": media_url(post.media_id),
+            "tiktok_mode": (post.tiktok_options or {}).get("mode"),
+        }
         stored = set(cls.model_fields) - set(computed)
         values = {name: getattr(post, name) for name in stored}
         return cls.model_validate(values | computed)

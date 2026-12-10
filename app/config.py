@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     meta_webhook_verify_token: str = ""
     tiktok_client_key: str = ""
     tiktok_client_secret: str = ""
+    # Until TikTok has audited the application, only private publications are accepted.
+    tiktok_audited: bool = False
+    video_max_mb: int = Field(default=100, ge=1, le=1024)
     sentry_dsn: str = ""
     conversation_retention_months: int = Field(default=24, ge=1)
     data_dir: str = "data"

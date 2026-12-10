@@ -9,16 +9,20 @@ export type DraftRequest = components["schemas"]["DraftRequest"];
 export type Interaction = components["schemas"]["SocialInteractionOut"];
 
 /** The API explains a refusal in `detail`; validation errors are a list. */
-function failure(error: { detail?: unknown } | undefined) {
+export function failure(error: { detail?: unknown } | undefined) {
   const detail = error?.detail;
   return new Error(
     typeof detail === "string" ? detail : fr.social.genericError,
   );
 }
 
+const POSTS_REFRESH_MS = 60_000;
+
 export function usePosts() {
   return useQuery({
     queryKey: ["social", "posts"],
+    // TikTok takes a few minutes to confirm a publication.
+    refetchInterval: POSTS_REFRESH_MS,
     queryFn: async () => {
       const { data, error } = await api.GET("/api/v1/social/posts");
       if (!data) throw failure(error);
@@ -78,7 +82,7 @@ export function useSaveProfile() {
 }
 
 /** A change of a post also changes what waits for validation. */
-function useRefreshSocial() {
+export function useRefreshSocial() {
   const queryClient = useQueryClient();
   return () =>
     Promise.all([

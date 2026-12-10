@@ -167,6 +167,30 @@ Aucune migration. Redemarrer le worker. Variable facultative `CONVERSATION_RETEN
 
 Limites : deux messages recus avant la premiere validation portent chacun l'annonce ; les reponses donnees directement sur Facebook ne sont pas connues. La duree n'est pas reglable par tenant.
 
+## Etape 1.5 : prospects et statistiques
+
+Mise en route : `uv run alembic upgrade head` (migration `0007`) **avant** de redemarrer l'API puis le worker. Aucune nouvelle variable. En mode `live`, ajouter l'autorisation `read_insights` a la configuration Facebook Login for Business puis reconnecter la page ; sans elle, portee, vues et clics restent vides.
+
+- Prospects : un commentaire ou un message classe « vente » (confiance d'au moins 0,6) cree une fiche (`contact` et `lead`, RLS) reliee a l'interaction d'origine, une seule par personne. La creation est faite par le code (`app/core/leads.py`) a partir du classement existant, sans appel supplementaire au modele. Aucun profil n'est consulte.
+- Invitation en prive : pour un nouveau prospect venu d'un commentaire, une demande `send_private_reply` (texte fixe, modifiable) est ajoutee dans Validations. Rien ne part sans validation ; un seul envoi, dans les 7 jours suivant le commentaire, jamais apres un STOP. L'envoi passe la fiche a « Contacte ».
+- Ecran Vente : liste des prospects (`GET /api/v1/leads`). Qualification et score arrivent a l'etape 2.1.
+- Statistiques : cron quotidien a 2 h (`app/core/statistics.py`) sur les publications Facebook publiees par Fangnie depuis moins de 90 jours. Ecran Reseaux sociaux : tableau par publication, top 3 et flop 3 des 7 derniers jours classes par interactions (reactions, commentaires, partages, clics). Une valeur que Facebook ne donne pas est affichee « - ». API : `GET /api/v1/social/statistics`.
+- Conservation : une fiche prospect est effacee 24 mois apres le dernier message de la personne.
+- Limites : les publications faites directement sur Facebook ne sont pas suivies ; les prospects par publication ne comptent que les commentaires recus apres cette migration et apres le premier releve ; en mode `fake`, les statistiques sont vides ou nulles. Non verifie sur une vraie page : l'etape reste ouverte.
+
+## Etape 1.3 : TikTok et videos (avec connecteur simule)
+
+Mise en route : `uv run alembic upgrade head` (migration `0008`) **avant** de redemarrer l'API puis le worker. Variables facultatives : `VIDEO_MAX_MB` (100 par defaut, 1024 au plus) et `TIKTOK_AUDITED` (`false` ; a passer a `true` seulement apres l'audit TikTok). Aucune dependance nouvelle.
+
+- Ecran `/reseaux/video` (« Importer une video », ou « Preparer la publication » sur un brouillon TikTok) : import MP4 ou MOV depuis le telephone, apercu, proposition de legende et de hashtags a partir d'une description (le modele ne voit pas la video), puis envoi en validation.
+- Import (`app/core/videos.py`) : corps brut ecrit au fil de l'eau, taille limitee, type lu dans le fichier (marque `ftyp`) et duree lue dans `moov/mvhd` ; le nom d'origine n'est jamais utilise. Stockage par tenant, `media_asset` sous RLS.
+- Publication directe (`app/core/tiktok_publication.py`) : reglages du createur lus a l'affichage, a la soumission et avant l'envoi ; visibilite sans valeur par defaut ; commentaires, duo et collage decoches ; contenu commercial desactive par defaut ; mention d'usage de la musique ; apercu et accord explicite. Sans audit, seul « Moi uniquement » est accepte (le compte TikTok doit aussi etre prive).
+- Partage manuel : apres validation, « Publier depuis TikTok » ouvre le partage du telephone (Web Share) et copie la legende, sinon telechargement ; « J'ai publie sur TikTok » enregistre la publication.
+- Rien ne part sans demande `publish_tiktok` approuvee ; une seule tentative d'envoi ; video et legende non modifiables apres validation. Le cron de 5 minutes envoie les videos dues et suit leur traitement ; echec ou aucune confirmation apres 24 h : statut « Echec » et alerte WhatsApp.
+- API : `GET /api/v1/social/tiktok/settings`, `GET /api/v1/social/tiktok/creator`, `POST /api/v1/social/videos` (fichier brut), `POST /api/v1/social/posts/{id}/caption`, `/tiktok`, `/shared`. `GET /api/v1/social/media/{id}` accepte les requetes partielles.
+- Les photos sont reservees aux publications Facebook. Le jeu de demonstration remplace sa fausse demande TikTok par un devis.
+- Limites : pas de sous-titres (RS-5) faute de transcription ; une video remplacee reste sur le disque ; le deploiement devra autoriser des corps de requete de la taille de `VIDEO_MAX_MB` (Cloudflare limite a 100 Mo sur l'offre gratuite, a verifier). Non verifie sur un vrai compte TikTok ni sur un vrai telephone : l'etape reste ouverte.
+
 ## Dette a revoir
 
 - `npm audit` : 4 alertes moderees (`glob` et `minimatch`, via `workbox-build` de `vite-plugin-pwa`). Elles concernent l'outil de build. Le correctif propose (`--force`) retrograde `vite-plugin-pwa` en 1.1.0 : non applique.

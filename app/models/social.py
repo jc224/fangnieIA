@@ -1,8 +1,9 @@
 from datetime import date, datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import ForeignKey, LargeBinary, String, UniqueConstraint, text
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, IdMixin, TenantMixin, one_of
@@ -35,6 +36,8 @@ class MediaAsset(IdMixin, TenantMixin, Base):
     storage_path: Mapped[str]
     mime: Mapped[str]
     size_bytes: Mapped[int]
+    # Videos only.
+    duration_s: Mapped[int | None]
 
 
 class SocialPost(IdMixin, TenantMixin, Base):
@@ -64,6 +67,8 @@ class SocialPost(IdMixin, TenantMixin, Base):
     media_id: Mapped[UUID | None] = mapped_column(ForeignKey("media_asset.id"))
     # The approved message, written only by the executor of the validation.
     message: Mapped[str | None]
+    # Choices validated for a TikTok publication, written by the executor.
+    tiktok_options: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     attempted_at: Mapped[datetime | None]
     published_at: Mapped[datetime | None]
     external_post_id: Mapped[str | None]

@@ -3,6 +3,7 @@
 import logging
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Protocol
 
 import httpx
@@ -80,6 +81,49 @@ class PostStatistics:
 class PageStatistics(Protocol):
     async def post_statistics(self, external_id: str, token: str, *, photo: bool) -> PostStatistics:
         """Totals of one publication since it was published."""
+        ...
+
+
+@dataclass(frozen=True)
+class RefreshedTokens:
+    access_token: str
+    refresh_token: str
+    # When the user has to connect again.
+    expires_at: datetime
+
+
+@dataclass(frozen=True)
+class CreatorInfo:
+    nickname: str
+    privacy_options: list[str]
+    comment_disabled: bool
+    duet_disabled: bool
+    stitch_disabled: bool
+    max_duration_s: int
+
+
+@dataclass(frozen=True)
+class VideoPost:
+    caption: str
+    privacy_level: str
+    allow_comment: bool
+    allow_duet: bool
+    allow_stitch: bool
+    your_brand: bool
+    branded: bool
+
+
+class VideoPublisher(Protocol):
+    async def refresh(self, refresh_token: str) -> RefreshedTokens: ...
+
+    async def creator_info(self, token: str) -> CreatorInfo: ...
+
+    async def publish_video(self, token: str, video: Path, mime: str, post: VideoPost) -> str:
+        """Send the file; return the identifier used to follow the publication."""
+        ...
+
+    async def video_status(self, token: str, publish_id: str) -> tuple[str, str | None]:
+        """Status given by the network, and the reason of a failure."""
         ...
 
 

@@ -1,5 +1,6 @@
 import type { SocialPost } from "../../api/hooks/useContent";
 import { Claims } from "../../components/Claims";
+import { PostMedia } from "../../components/PostMedia";
 import { Pill } from "../../components/Pill";
 import fr from "../../i18n/fr.json";
 import { PostActions } from "./PostActions";
@@ -28,7 +29,7 @@ export function PostCard({ post }: { post: SocialPost }) {
         </b>
         <Pill tone="gold">{fr.social.draftStatus[post.status]}</Pill>
       </div>
-      {post.media_url && <img src={post.media_url} alt={fr.social.photoAlt} />}
+      <PostMedia url={post.media_url} video={post.platform === "tiktok"} />
       {post.message ? (
         <p className="message">{post.message}</p>
       ) : (
@@ -42,14 +43,18 @@ export function PostCard({ post }: { post: SocialPost }) {
         </>
       )}
       <Claims warnings={post.warnings} />
-      <details>
-        <summary>{fr.social.soussou}</summary>
-        <p>{post.text_soussou}</p>
-      </details>
-      <details>
-        <summary>{fr.social.mediaIdea}</summary>
-        <p>{post.media_idea}</p>
-      </details>
+      {post.text_soussou && (
+        <details>
+          <summary>{fr.social.soussou}</summary>
+          <p>{post.text_soussou}</p>
+        </details>
+      )}
+      {post.media_idea && (
+        <details>
+          <summary>{fr.social.mediaIdea}</summary>
+          <p>{post.media_idea}</p>
+        </details>
+      )}
       <PostActions post={post} />
     </article>
   );

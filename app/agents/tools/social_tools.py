@@ -39,17 +39,27 @@ class Calendar(BaseModel):
     publications: list[PlannedPublication] = Field(min_length=WEEK_SIZE, max_length=WEEK_SIZE)
 
 
-def _check_amounts(publication: Publication, profile: BusinessProfile) -> None:
+class Caption(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    caption: str = Field(min_length=1, max_length=1500)
+    hashtags: list[str] = Field(min_length=1, max_length=8)
+
+
+def _check_amounts(profile: BusinessProfile, *written: str) -> None:
     """Prices come from the business profile, never from the model."""
-    written = [
+    invented = amounts(" ".join(written)) - amounts(" ".join(profile.model_dump().values()))
+    if invented:
+        raise ToolRejected(f"Montants absents du profil : {', '.join(sorted(invented))}")
+
+
+def _written(publication: Publication) -> list[str]:
+    return [
         publication.text,
         publication.text_soussou,
         publication.call_to_action,
         publication.media_idea,
     ]
-    invented = amounts(" ".join(written)) - amounts(" ".join(profile.model_dump().values()))
-    if invented:
-        raise ToolRejected(f"Montants absents du profil : {', '.join(sorted(invented))}")
 
 
 def _draft(tenant_id: UUID, publication: Publication, **values: Any) -> SocialPost:
@@ -66,7 +76,7 @@ def proposer_calendrier(
         for publication in calendar.publications:
             if not start <= publication.day <= last:
                 raise ToolRejected(f"Les dates doivent aller du {start} au {last}.")
-            _check_amounts(publication, profile)
+            _check_amounts(profile, *_written(publication))
             # Conakry is UTC.
             when = datetime.combine(publication.day, publication.hour.replace(tzinfo=None), UTC)
             values = {"platform": publication.platform, "theme": publication.theme}
@@ -88,7 +98,7 @@ def rediger_publication(
     tenant_id: UUID, profile: BusinessProfile, request: DraftRequest, saved: list[SocialPost]
 ) -> Tool:
     async def run(publication: Publication) -> dict[str, Any]:
-        _check_amounts(publication, profile)
+        _check_amounts(profile, *_written(publication))
         post = _draft(
             tenant_id,
             publication,
@@ -103,6 +113,21 @@ def rediger_publication(
         name="rediger_publication",
         description="Enregistre en brouillon une publication rédigée.",
         args=Publication,
+        risk="write",
+        run=run,
+    )
+
+
+def proposer_legende(tenant_id: UUID, profile: BusinessProfile, post_id: UUID) -> Tool:
+    async def run(proposal: Caption) -> dict[str, Any]:
+        _check_amounts(profile, proposal.caption, *proposal.hashtags)
+        await social_content.save_caption(tenant_id, post_id, proposal.caption, proposal.hashtags)
+        return {"saved": 1}
+
+    return Tool(
+        name="proposer_legende",
+        description="Enregistre la légende et les hashtags d'une vidéo TikTok.",
+        args=Caption,
         risk="write",
         run=run,
     )

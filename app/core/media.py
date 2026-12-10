@@ -1,11 +1,18 @@
-"""Photos attached to the publications."""
+"""Photos attached to the Facebook publications, and access to the stored files."""
 
+from pathlib import Path
 from uuid import UUID
 
 from sqlalchemy import select
 
 from app.core import events, storage
-from app.core.errors import InvalidPhoto, MediaNotFound, PostNotEditable, PostNotFound
+from app.core.errors import (
+    InvalidPhoto,
+    MediaNotFound,
+    PostNotEditable,
+    PostNotFound,
+    UnsupportedPlatform,
+)
 from app.db import tenant_session
 from app.models import MediaAsset, SocialPost
 from app.models.social import EDITABLE_STATUSES
@@ -30,6 +37,8 @@ async def attach_photo(tenant_id: UUID, post_id: UUID, content: bytes) -> Social
         post = await db.scalar(select(SocialPost).where(SocialPost.id == post_id).with_for_update())
         if post is None:
             raise PostNotFound
+        if post.platform != "facebook":
+            raise UnsupportedPlatform
         if post.status not in EDITABLE_STATUSES:
             raise PostNotEditable
         asset = MediaAsset(
@@ -47,9 +56,9 @@ async def attach_photo(tenant_id: UUID, post_id: UUID, content: bytes) -> Social
     return post
 
 
-async def read_photo(tenant_id: UUID, media_id: UUID) -> tuple[bytes, str]:
+async def media_file(tenant_id: UUID, media_id: UUID) -> tuple[Path, str]:
     async with tenant_session(tenant_id) as db:
         asset = await db.get(MediaAsset, media_id)
     if asset is None:
         raise MediaNotFound
-    return storage.read(asset.storage_path), asset.mime
+    return storage.path(asset.storage_path), asset.mime

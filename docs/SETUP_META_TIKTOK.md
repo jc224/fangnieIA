@@ -38,7 +38,7 @@ Ces pages statiques sont lisibles sans connexion en développement et dans le bu
 
 ### 1.3 Autorisations à demander
 
-`pages_show_list`, `pages_manage_metadata`, `pages_read_engagement`, `pages_read_user_content`, `pages_manage_posts`, `pages_manage_engagement`, `pages_messaging`, `business_management` (identiques à `SCOPES` dans le code).
+`pages_show_list`, `pages_manage_metadata`, `pages_read_engagement`, `pages_read_user_content`, `pages_manage_posts`, `pages_manage_engagement`, `pages_messaging`, `business_management`, `read_insights` (identiques à `SCOPES` dans le code). `read_insights` sert aux statistiques (étape 1.5) : l'ajouter à la configuration puis reconnecter la page.
 
 Points à surveiller :
 
@@ -78,7 +78,7 @@ Version de l'API : v27.0 (4 novembre 2026), conforme à `META_GRAPH_VERSION` [V]
 
 - URI de redirection : `<DOMAINE>/api/v1/social/tiktok/callback` ; HTTPS, sans paramètre ni fragment, 512 caractères au plus [V][tt-login].
 - Scopes : `user.info.basic` et `video.publish`, identiques à `app/connectors/tiktok.py`.
-- Webhook : aucun. Le code n'a pas de route `/webhooks/tiktok` : ne pas en déclarer. L'étape 1.3 interrogera l'état des publications.
+- Webhook : aucun. Le code n'a pas de route `/webhooks/tiktok` : ne pas en déclarer. Le worker interroge l'état des publications.
 
 ### 2.3 Tester en sandbox
 
@@ -89,7 +89,7 @@ Depuis la fiche de l'application, basculer sur « Sandbox » et ajouter jusqu'à
 1. Revue : expliquer chaque produit et scope, joindre une à cinq vidéos (50 Mo chacune) montrant le parcours complet sur le domaine déclaré [V][tt-app][tt-rev].
 2. Sans audit : 5 utilisateurs au plus par 24 h, compte en privé au moment de publier, visibilité `SELF_ONLY` uniquement [V][tt-share].
 3. Audit (formulaire lié depuis les règles de partage) pour lever la restriction [V][tt-share][tt-post]. [NV] : délai.
-4. L'audit exige une interface précise [V][tt-share] : pseudo du créateur et réglages lus à chaque publication, visibilité choisie sans valeur par défaut, commentaires, duo et stitch décochés, mention d'usage musical, contenu commercial désactivé par défaut, aperçu et consentement explicite. **L'étape 1.3 doit l'intégrer** ; le plan ne le détaille pas.
+4. L'audit exige une interface précise [V][tt-share] : pseudo du créateur et réglages lus à chaque publication, visibilité choisie sans valeur par défaut, commentaires, duo et stitch décochés, mention d'usage musical, contenu commercial désactivé par défaut, aperçu et consentement explicite. L'étape 1.3 l'intègre (écran `/reseaux/video`) ; une fois l'audit obtenu, passer `TIKTOK_AUDITED=true`.
 
 ## 3. Ordre conseillé
 
@@ -103,7 +103,7 @@ Depuis la fiche de l'application, basculer sur « Sandbox » et ajouter jusqu'à
 
 | Sujet | Constat |
 |---|---|
-| Interface TikTok | Exigences de l'audit absentes de l'étape 1.3 |
+| Interface TikTok | Exigences de l'audit non détaillées dans le plan ; intégrées à l'étape 1.3 |
 
 Les URL de redirection et de webhook ainsi que les listes d'autorisations de `docs/PLATFORMS.md` correspondent au code.
 

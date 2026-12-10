@@ -7,6 +7,7 @@ import {
 } from "../../api/hooks/useContent";
 import { useSocialAccounts } from "../../api/hooks/useSocial";
 import fr from "../../i18n/fr.json";
+import { TikTokActions } from "./TikTokActions";
 
 const EDITABLE: SocialPost["status"][] = ["draft", "rejected", "failed"];
 
@@ -19,7 +20,10 @@ export function PostActions({ post }: { post: SocialPost }) {
   if (post.status === "pending_approval") {
     return <Link to="/validations">{fr.social.toValidate}</Link>;
   }
-  if (post.platform !== "facebook" || !EDITABLE.includes(post.status)) {
+  if (post.platform === "tiktok") {
+    return <TikTokActions post={post} />;
+  }
+  if (!EDITABLE.includes(post.status)) {
     return null;
   }
 

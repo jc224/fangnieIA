@@ -16,6 +16,7 @@ export function Social() {
     <>
       <PageHeader {...fr.pages.social}>
         <Link to="/reseaux/reglages">{fr.social.settings}</Link>
+        <Link to="/reseaux/video">{fr.social.importVideo}</Link>
         <button
           type="button"
           className="pri"
