@@ -76,9 +76,7 @@ export function ApprovalCard({ approval, highlighted, busy, onDecide }: Props) {
         maxLength={approval.tiktok_options ? 2200 : 4000}
         value={text}
         // Hiding sends no text, and a template is sent as it is.
-        readOnly={
-          approval.action_type === "hide_comment" || !approval.editable
-        }
+        readOnly={approval.action_type === "hide_comment" || !approval.editable}
         onChange={(event) => setText(event.target.value)}
       />
       <div className="row">

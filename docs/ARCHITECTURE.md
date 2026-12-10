@@ -57,6 +57,8 @@ app/
     retention.py          # effacement des messages et prospects après la durée de conservation
     leads.py              # prospects : fiches, qualification, identités Messenger
     scoring.py            # score par règles (MVP)
+    followups.py          # relances : planification et arrêt
+    followup_sending.py   # relances échues : validation puis envoi
     statistics.py         # relevé quotidien et tableau des publications
     errors.py
   agents/
@@ -169,7 +171,7 @@ Conventions : clé `id uuid default gen_random_uuid()`, `created_at timestamptz 
 | `lead` | contact_id, stage (`new`, `contacted`, `qualified`, `quote_sent`, `negotiation`, `won`, `lost`), source_interaction_id null, last_activity_at, need, budget_gnf, timeline (`now`, `soon`, `later`), decision_maker. Score et température sont calculés à la lecture (`core/scoring.py`), non stockés. Plus tard : estimated_value_gnf, owner_user_id |
 | `conversation` | contact_id, channel (`whatsapp`, `messenger`, `web`), current_agent, summary (résumé glissant), last_inbound_at (fenêtre 24 h), status (`open`, `human`, `closed`) |
 | `message` | conversation_id, direction (`in`, `out`), author (`contact`, `agent`, `human`), text, external_id unique null, created_at |
-| `follow_up` | lead_id, step (`d1`, `d3`, `d7`), due_at, status (`planned`, `pending_approval`, `sent`, `cancelled`), approval_id null |
+| `follow_up` | lead_id, interaction_id (message répondu : canal et fenêtre de 24 h), step (`d1`, `d3`, `d7`), due_at, status (`planned`, `pending_approval`, `sent`, `cancelled`, `failed`), approval_id null ; une seule ouverte par prospect et par étape |
 | `task` | title, due_at, done_at, lead_id null, created_by (`agent`, `user`) |
 | `product` | name, description, unit_price_gnf, active |
 | `quote` | lead_id, number (unique par tenant, ex. `D-2026-0001`), status (`draft`, `pending_approval`, `sent`, `accepted`, `paid`, `expired`), total_gnf, valid_until, pdf_path, approval_id null |
@@ -215,6 +217,8 @@ Webhook Meta (`/webhooks/meta`) : une ligne `webhook_event` par élément de `en
 Prospects [RS-7] : à l'enregistrement de la décision, une intention « vente » ou « cahier_des_charges » (pas encore de module dédié) crée `contact` + `lead` (`core/leads.py`), une fois par personne. Pour un commentaire, la même transaction ajoute une demande `send_private_reply` (réponse privée Messenger : un seul message, 7 jours au plus après le commentaire). La conservation efface la fiche 24 mois après le dernier message de la personne.
 
 Qualification [VE-1] : un message privé (Messenger ou WhatsApp) d'une personne intéressée ou d'un prospect à qualifier va à l'agent Vente (`agents/sales.py`), qui appelle une seule fois `maj_qualification` (besoin, budget, délai, décideur, réponse proposée). La fiche est mise à jour sans validation (écriture interne) ; la réponse passe par `approval_request` `reply_message`. Fiche complète : étape `qualified`. L'historique envoyé au modèle vient de `social_interaction` (10 derniers messages) ; les tables `conversation` et `message` ne sont pas encore créées. La réponse à l'invitation privée renvoie l'identifiant Messenger (`recipient_id`), enregistré sur le contact : le commentateur reste un seul prospect, et une fiche Messenger déjà créée est fusionnée. WhatsApp : connecteur simulé seulement, réception par `app.scripts.simulate_whatsapp`.
+
+Relances [VE-3] : une réponse privée envoyée à un prospect planifie J+1, J+3, J+7 (`core/followups.py`), sauf si elle répondait à une réclamation ou une urgence, ou si la personne a récrit depuis. Cron toutes les 5 minutes : chaque relance échue devient une `approval_request` `send_follow_up` (`core/followup_sending.py`). Dans les 24 h suivant le dernier message : texte libre. Au-delà : modèle approuvé WhatsApp, non modifiable ; rien sur Messenger. Tout message de la personne annule la suite et retire la demande en attente ; l'exécuteur revérifie avant l'envoi. Le connecteur WhatsApp n'ayant qu'un fake, `send_template` ne suit encore aucun format d'API.
 
 Statistiques [RS-8] : cron quotidien (`core/statistics.py`), connecteur `post_statistics` (insights `post_total_media_view_unique`, `post_media_view`, `post_clicks`, avec `read_insights` ; réactions, commentaires et partages par les champs de la publication). `GET /api/v1/social/statistics` calcule le top 3 et le flop 3 de la semaine.
 

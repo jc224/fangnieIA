@@ -520,6 +520,8 @@ export interface components {
             expires_at: string;
             /** Media Url */
             media_url: string | null;
+            /** Editable */
+            editable: boolean;
             tiktok_options: components["schemas"]["TikTokOptions"] | null;
             /** Warnings */
             warnings: string[];
@@ -643,6 +645,24 @@ export interface components {
              */
             careful: boolean;
         };
+        /** FollowUpOut */
+        FollowUpOut: {
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "d1" | "d3" | "d7";
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "pending_approval" | "sent" | "cancelled" | "failed";
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -699,6 +719,8 @@ export interface components {
             temperature: "hot" | "warm" | "cold";
             /** Factors */
             factors: components["schemas"]["ScoreFactor"][];
+            /** Follow Ups */
+            follow_ups: components["schemas"]["FollowUpOut"][];
         };
         /** Me */
         Me: {

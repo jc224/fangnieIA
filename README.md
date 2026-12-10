@@ -190,6 +190,18 @@ Mise en route : `uv run alembic upgrade head` (migration `0009`) **avant** de re
 - WhatsApp (connecteur simule, `CONNECTORS_MODE=fake`) : `uv run python -m app.scripts.simulate_whatsapp +224620000099 "Mariama" "C'est combien ?"`.
 - Limites : sans invitation envoyee, une personne qui commente puis ecrit en prive donne deux fiches ; WhatsApp n'est pas rapproche de Facebook. La fiche n'est pas modifiable a la main. Le rattachement par `recipient_id` n'est pas verifie sur une vraie page.
 
+## Etape 2.2 : relances planifiees
+
+Mise en route : `uv run alembic upgrade head` (migration `0010`) **avant** de redemarrer l'API puis le worker. Aucune nouvelle variable ni dependance.
+
+- Planification (`app/core/followups.py`) : quand une reponse privee validee part vers un prospect, des relances J+1, J+3 et J+7 sont creees (`follow_up`, RLS). J+1 est avancee a 20 h apres le dernier message du prospect (jamais moins de 4 h apres la reponse) pour tenir dans la fenetre de 24 h.
+- Validation (`app/core/followup_sending.py`) : toutes les 5 minutes, le worker transforme chaque relance echue en demande `send_follow_up`. Rien ne part sans approbation.
+- Fenetre de 24 h : a l'interieur, texte libre et modifiable ; apres, WhatsApp n'utilise qu'un modele approuve (`fangnie_relance_d1`, `d3`, `d7`), non modifiable. Messenger n'a pas de modele : seule la relance J+1 est prevue, et elle est annulee hors fenetre.
+- Arret : tout message ou commentaire de la personne annule les relances restantes et retire la demande en attente ; apres un STOP, plus aucune. Une nouvelle sequence commence a la reponse suivante.
+- Ecran Vente : relances de la fiche et leur etat. Un refus abandonne une seule relance.
+- Essai en mode `fake` : simuler un message WhatsApp, valider la reponse, puis attendre l'echeance.
+- Limites : textes de relance fixes ; modeles non soumis a Meta (connecteur simule) ; l'accord explicite exige par Meta pour les messages marketing WhatsApp n'est pas encore enregistre ; une reponse donnee directement hors de Fangnie n'arrete pas les relances.
+
 ## Etape 1.3 : TikTok et videos (avec connecteur simule)
 
 Mise en route : `uv run alembic upgrade head` (migration `0008`) **avant** de redemarrer l'API puis le worker. Variables facultatives : `VIDEO_MAX_MB` (100 par defaut, 1024 au plus) et `TIKTOK_AUDITED` (`false` ; a passer a `true` seulement apres l'audit TikTok). Aucune dependance nouvelle.
