@@ -22,7 +22,9 @@ LINK_TTL_SECONDS = 24 * 3600
 logger = logging.getLogger(__name__)
 
 Executor = Callable[[UUID, dict[str, Any], str], Awaitable[None]]
+Closer = Callable[[AsyncSession, dict[str, Any], str], Awaitable[None]]
 _executors: dict[str, Executor] = {}
+_closers: dict[str, Closer] = {}
 
 
 def register(action_type: str) -> Callable[[Executor], Executor]:
@@ -31,6 +33,22 @@ def register(action_type: str) -> Callable[[Executor], Executor]:
         return executor
 
     return add
+
+
+def register_closer(action_type: str) -> Callable[[Closer], Closer]:
+    """Called, in the same transaction, when a request is rejected or expires."""
+
+    def add(closer: Closer) -> Closer:
+        _closers[action_type] = closer
+        return closer
+
+    return add
+
+
+async def _close(db: AsyncSession, request: ApprovalRequest, status: str) -> None:
+    closer = _closers.get(request.action_type)
+    if closer is not None and request.params:
+        await closer(db, request.params, status)
 
 
 async def _simulate(tenant_id: UUID, params: dict[str, Any], text: str) -> None:
@@ -65,6 +83,31 @@ def check_signature(tenant_id: UUID, approval_id: UUID, value: str) -> None:
         raise Forbidden
 
 
+async def add_request(
+    db: AsyncSession,
+    tenant_id: UUID,
+    *,
+    agent: str,
+    action_type: str,
+    target_label: str,
+    draft: str,
+    params: dict[str, Any] | None = None,
+) -> UUID:
+    """Add the request to the caller's transaction; the caller then queues the notification."""
+    request = ApprovalRequest(
+        tenant_id=tenant_id,
+        agent=agent,
+        action_type=action_type,
+        target_label=target_label,
+        draft=draft,
+        params=params or {},
+    )
+    db.add(request)
+    await db.flush()
+    events.record(db, tenant_id, "approval.requested", "approval_request", request.id)
+    return request.id
+
+
 async def request_approval(
     tenant_id: UUID,
     *,
@@ -76,19 +119,17 @@ async def request_approval(
 ) -> UUID:
     """What a sensitive tool calls instead of acting."""
     async with tenant_session(tenant_id) as db:
-        request = ApprovalRequest(
-            tenant_id=tenant_id,
+        approval_id = await add_request(
+            db,
+            tenant_id,
             agent=agent,
             action_type=action_type,
             target_label=target_label,
             draft=draft,
-            params=params or {},
+            params=params,
         )
-        db.add(request)
-        await db.flush()
-        events.record(db, tenant_id, "approval.requested", "approval_request", request.id)
-    await enqueue("notify_approval_task", tenant_id, request.id)
-    return request.id
+    await enqueue("notify_approval_task", tenant_id, approval_id)
+    return approval_id
 
 
 async def list_requests(tenant_id: UUID, *, pending: bool) -> Sequence[ApprovalRequest]:
@@ -150,6 +191,8 @@ async def _decide(
         values["final"] = text
     async with tenant_session(tenant_id) as db:
         request = await _change_pending(db, approval_id, values)
+        if status == "rejected":
+            await _close(db, request, status)
         events.record(
             db,
             tenant_id,
@@ -216,10 +259,11 @@ async def _sweep_tenant(tenant_id: UUID) -> None:
             update(ApprovalRequest)
             .where(ApprovalRequest.status == "pending", ApprovalRequest.expires_at <= func.now())
             .values(status="expired")
-            .returning(ApprovalRequest.id)
+            .returning(ApprovalRequest)
         )
-        for approval_id in expired.all():
-            events.record(db, tenant_id, "approval.expired", "approval_request", approval_id)
+        for request in expired.all():
+            await _close(db, request, "expired")
+            events.record(db, tenant_id, "approval.expired", "approval_request", request.id)
         # Approved but never attempted: the job was lost, so it is queued again.
         stuck = await db.scalars(
             select(ApprovalRequest.id).where(

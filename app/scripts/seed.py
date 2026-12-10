@@ -15,6 +15,7 @@ TENANT_SLUG = "jeunescodeurs"
 BUSINESS_PROFILE = {
     "activity": "Agence digitale : sites web, applications mobiles et FANGNI AI",
     "tone": "Chaleureux et professionnel",
+    "objectives": "Faire connaître FANGNI AI aux commerces de Conakry et obtenir des démos",
     "offer": "Abonnement Pro à 350 000 GNF par mois, démo gratuite sur demande",
 }
 

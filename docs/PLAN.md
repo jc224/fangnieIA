@@ -47,7 +47,8 @@ Les identifiants entre crochets renvoient aux exigences du cahier des charges (`
 - Script `seed` : tenant « JeunesCodeurs », utilisateur Ygf, données de démo proches de la simulation.
 - Limitation de débit sur l'envoi de codes (5 par heure par numéro).
 - **Critère de fin** : connexion de bout en bout en mode fake ; un membre ne voit pas les écrans réservés au propriétaire ; tests verts.
-- [ ] Terminé
+- Reporté (non réalisé à cette étape) : gestion d'équipe à l'écran (AD-2 : inviter, retirer, changer un rôle, droits par agent) et alerte de nouvelle connexion.
+- [x] Terminé
 
 ### Étape 0.5 — Noyau : journal, couche LLM, coûts, validations [HV-1, HV-2, HV-3, AD-4, §12]
 - `core/events.py`, `core/llm.py` (ARCHITECTURE §6), `core/costs.py`, `core/approvals.py` avec registre d'exécuteurs.
@@ -56,7 +57,7 @@ Les identifiants entre crochets renvoient aux exigences du cahier des charges (`
 - Écran React super-admin « Coûts » (`/admin`) : coût du jour et du mois par tenant, par agent, par modèle ; alerte à 80 %.
 - Worker ARQ (`worker.py`, créé à l'étape 0.2 pour la purge) : ajouter une tâche de test et les tâches de validation.
 - **Critère de fin** : une `approval_request` factice est validée depuis l'écran, exécutée par le worker et tracée dans `event` ; un appel LLM réel (clé de test) apparaît dans `llm_call` avec son coût ; le plafond à 100 % force Haiku et à 120 % bloque l'appel (tests unitaires).
-- [ ] Terminé
+- [x] Terminé
 
 ### Étape 0.6 — Connexion Facebook et TikTok [RS-1]
 - `connectors/meta.py` et `connectors/tiktok.py` (réels + fakes), OAuth Facebook (jeton de page) et TikTok, jetons chiffrés, statut visible dans **Réseaux sociaux > Comptes**.
@@ -75,7 +76,7 @@ Les identifiants entre crochets renvoient aux exigences du cahier des charges (`
 - Cron hebdomadaire (dimanche 18 h) + bouton « Générer la semaine ».
 - Écran **Réseaux sociaux** comme la simulation : calendrier de la semaine, formulaire « Nouvelle publication » (réseau, thème, ton, génération), commentaires classés, statistiques.
 - **Critère de fin** : une semaine de 8 brouillons générée en < 60 s, coût tracé < 0,05 $.
-- [ ] Terminé
+- [x] Terminé
 
 ### Étape 1.2 — Validation et publication Facebook [RS-3, RS-4]
 - Chaque publication passe par `approval_request` (`publish_facebook`) ; modification possible avant validation.

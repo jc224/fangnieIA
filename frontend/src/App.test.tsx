@@ -2,16 +2,25 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
-const server = vi.hoisted(() => ({ role: "owner" as string | null }));
+const server = vi.hoisted(() => ({
+  role: "owner" as string | null,
+  superadmin: false,
+}));
 
 vi.mock("./api/client", () => ({
   setCsrfToken: vi.fn(),
   api: {
     GET: vi.fn(async (path: string) => {
       if (path === "/api/v1/health") return { data: { status: "ok" } };
+      if (path === "/api/v1/approvals") return { data: [{ id: "1" }] };
+      if (path === "/api/v1/admin/costs") return { data: [] };
       return server.role
         ? {
-            data: { role: server.role, csrf_token: "csrf" },
+            data: {
+              role: server.role,
+              is_superadmin: server.superadmin,
+              csrf_token: "csrf",
+            },
             response: { status: 200 },
           }
         : { response: { status: 401 } };
@@ -34,6 +43,7 @@ async function findNavigation() {
 describe("App", () => {
   beforeEach(() => {
     server.role = "owner";
+    server.superadmin = false;
     window.history.pushState({}, "", "/");
   });
 
@@ -75,6 +85,38 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }));
     expect(await screen.findByLabelText("Numéro de téléphone")).toBeTruthy();
+  });
+
+  it("affiche le nombre de validations en attente", async () => {
+    render(<App />);
+    expect(
+      await screen.findByRole("link", { name: /^Validations\s*1$/ }),
+    ).toBeTruthy();
+  });
+
+  it("réserve l'écran des coûts au super-admin", async () => {
+    window.history.pushState({}, "", "/admin");
+    server.superadmin = true;
+    render(<App />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Coûts" }),
+    ).toBeTruthy();
+  });
+
+  it("revient au lien reçu après la connexion", async () => {
+    server.role = null;
+    window.history.pushState({}, "", "/validations?demande=1");
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText("Numéro de téléphone"), {
+      target: { value: "620000001" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Recevoir le code" }));
+    fireEvent.change(await screen.findByLabelText("Code reçu"), {
+      target: { value: "123456" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
+    await findNavigation();
+    expect(window.location.search).toBe("?demande=1");
   });
 
   it("masque à un membre les écrans réservés au propriétaire", async () => {

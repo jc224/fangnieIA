@@ -28,3 +28,7 @@ def test_cost_of_each_kind_of_token() -> None:
 def test_long_haiku_prompts_are_billed_at_the_higher_rate() -> None:
     assert costs.cost_usd("claude-haiku-5-5", Usage(100_000, 0, 0, 0)) == Decimal("0.01")
     assert costs.cost_usd("claude-haiku-5-5", Usage(100_002, 0, 0, 0)) == Decimal("0.050001")
+
+
+def test_cost_of_a_real_haiku_call() -> None:
+    assert costs.cost_usd("claude-haiku-5-5", Usage(49, 8, 0, 0)) == Decimal("0.000009")

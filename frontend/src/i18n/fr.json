@@ -1,5 +1,8 @@
 {
-  "app": { "title": "FANGNI AI", "logo": "F" },
+  "app": {
+    "title": "FANGNI AI",
+    "logo": "F"
+  },
   "nav": {
     "label": "Navigation",
     "steering": "Pilotage",
@@ -13,7 +16,8 @@
     "voice": "Assistant vocal",
     "approvals": "Validations",
     "models": "Modèles IA",
-    "subscription": "Abonnement"
+    "subscription": "Abonnement",
+    "admin": "Coûts"
   },
   "pages": {
     "home": {
@@ -59,7 +63,116 @@
     "subscription": {
       "title": "Abonnement",
       "subtitle": "Paiement mobile via Djomy : Orange Money, MTN MoMo ou carte PayCard."
+    },
+    "admin": {
+      "title": "Coûts",
+      "subtitle": "Coût de l'API par client, par agent et par modèle, en dollars."
     }
+  },
+  "approvals": {
+    "pending": "En attente",
+    "history": "Historique",
+    "loading": "Chargement des demandes...",
+    "nothing": "Rien à valider. Les agents attendent de nouvelles tâches.",
+    "noHistory": "Aucune décision pour l'instant.",
+    "draft": "Texte à envoyer à",
+    "approve": "Valider",
+    "edit": "Modifier",
+    "reject": "Refuser",
+    "approved": "Demande validée.",
+    "edited": "Texte enregistré. La demande reste à valider.",
+    "rejected": "Action refusée, rien n'a été envoyé.",
+    "error": "Action impossible. Réessayez.",
+    "invalidLink": "Lien invalide ou expiré.",
+    "alreadyHandled": "La demande de ce lien n'est plus en attente.",
+    "status": {
+      "pending": "en attente",
+      "approved": "validé",
+      "executed": "exécuté",
+      "rejected": "refusé",
+      "failed": "échec",
+      "expired": "expiré"
+    },
+    "actions": {
+      "publish_facebook": "Publication Facebook",
+      "publish_tiktok": "Publication TikTok",
+      "reply_comment": "Réponse à un commentaire",
+      "reply_message": "Réponse à un message",
+      "hide_comment": "Masquage d'un commentaire",
+      "send_follow_up": "Relance WhatsApp",
+      "send_quote": "Envoi de devis",
+      "create_payment_link": "Lien de paiement"
+    },
+    "agents": {
+      "sales": "Agent Vente",
+      "social": "Agent Réseaux sociaux"
+    }
+  },
+  "social": {
+    "accounts": "Comptes",
+    "loading": "Chargement des comptes...",
+    "error": "Comptes indisponibles.",
+    "connect": "Connecter",
+    "reconnect": "Reconnecter",
+    "connected": "Compte connecté.",
+    "failed": "La connexion a échoué. Réessayez.",
+    "taken": "Ce compte est déjà relié à un autre espace.",
+    "platforms": {
+      "facebook": "Facebook",
+      "tiktok": "TikTok"
+    },
+    "status": {
+      "none": "non connecté",
+      "connected": "connecté",
+      "expired": "à reconnecter"
+    },
+    "settings": "Réglages",
+    "back": "Retour aux réseaux",
+    "generateWeek": "Générer la semaine",
+    "generating": "Génération en cours...",
+    "weekReady": "Brouillons de la semaine prêts.",
+    "genericError": "Action impossible. Réessayez.",
+    "calendar": "Calendrier de la semaine",
+    "calendarLoading": "Chargement du calendrier...",
+    "calendarError": "Calendrier indisponible.",
+    "calendarEmpty": "Aucun brouillon à venir.",
+    "newPost": "Nouvelle publication",
+    "network": "Réseau",
+    "theme": "Thème",
+    "tone": "Ton",
+    "date": "Date",
+    "time": "Heure (Conakry)",
+    "careful": "Rédaction soignée (modèle plus coûteux)",
+    "generate": "Générer le brouillon",
+    "postReady": "Brouillon ajouté au calendrier.",
+    "at": "à",
+    "soussou": "Version soussou (à relire)",
+    "mediaIdea": "Idée de visuel ou de vidéo",
+    "draftStatus": {
+      "draft": "Brouillon",
+      "pending_approval": "À valider",
+      "scheduled": "Programmé",
+      "published": "Publié",
+      "failed": "Échec",
+      "rejected": "Refusé"
+    },
+    "comments": "Commentaires classés par l'IA",
+    "statistics": "Statistiques",
+    "toValidate": "Voir dans les validations",
+    "checkPage": "La publication a échoué. Vérifiez la page Facebook avant de la renvoyer.",
+    "photo": "Photo (JPEG ou PNG, 4 Mo au plus)",
+    "photoAlt": "Photo de la publication",
+    "page": "Page Facebook",
+    "submit": "Envoyer en validation"
+  },
+  "costs": {
+    "today": "Aujourd'hui",
+    "month": "Ce mois",
+    "budget": "Plafond mensuel",
+    "agent": "Agent",
+    "model": "Modèle",
+    "alert": "Alerte : 80 % du plafond atteint",
+    "error": "Coûts indisponibles."
   },
   "comingSoon": "Bientôt disponible",
   "login": {
@@ -79,10 +192,31 @@
       "unavailable": "Connexion impossible pour le moment. Réessayez."
     }
   },
-  "theme": { "dark": "Mode sombre", "light": "Mode clair" },
+  "theme": {
+    "dark": "Mode sombre",
+    "light": "Mode clair"
+  },
   "health": {
     "ok": "Service disponible",
     "loading": "Vérification du service...",
     "error": "Service indisponible"
-  }
+  },
+  "socialSettings": {
+    "activity": "Activité",
+    "tone": "Ton",
+    "objectives": "Objectifs",
+    "offer": "Offre à promouvoir (avec les prix exacts)",
+    "hours": "Horaires",
+    "forbidden_topics": "Sujets interdits",
+    "save": "Enregistrer",
+    "saved": "Réglages enregistrés.",
+    "ownerOnly": "Seul le propriétaire peut modifier ces réglages.",
+    "loading": "Chargement des réglages...",
+    "error": "Réglages indisponibles.",
+    "page": {
+      "title": "Réglages de l'agent",
+      "subtitle": "L'agent s'appuie sur ces informations pour préparer les publications."
+    }
+  },
+  "claims": "À vérifier, absent du profil de l'entreprise :"
 }

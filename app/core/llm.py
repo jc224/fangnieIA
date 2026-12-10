@@ -3,10 +3,11 @@
 import logging
 import time
 from functools import lru_cache
+from typing import Any
 from uuid import UUID
 
 import anthropic
-from anthropic.types import Message, MessageParam
+from anthropic.types import Message, MessageParam, ToolParam
 
 from app.config import get_settings
 from app.core import costs, events
@@ -40,22 +41,39 @@ def _is_transient(error: anthropic.APIError) -> bool:
 
 
 async def _create(
-    model: str, system: str, messages: list[MessageParam], max_tokens: int
+    model: str,
+    system: str,
+    messages: list[MessageParam],
+    max_tokens: int,
+    tools: list[ToolParam] | None,
 ) -> Message:
     settings = get_settings()
     if not settings.anthropic_api_key:
         raise LlmUnavailable
-    return await get_client(settings.anthropic_api_key).messages.create(
+    options: dict[str, Any] = {}
+    if tools:
+        # One call per reply, so that a write tool never runs twice for the same answer.
+        options["tools"] = tools
+        options["tool_choice"] = {"type": "auto", "disable_parallel_tool_use": True}
+    response: Message = await get_client(settings.anthropic_api_key).messages.create(
+        **options,
         model=model,
         max_tokens=max_tokens,
         system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
         messages=messages,
         output_config={"effort": "medium" if model == settings.llm_model_writer else "low"},
     )
+    return response
 
 
 async def _journal(
-    tenant_id: UUID, agent: str, purpose: str, model: str, response: Message, latency_ms: int
+    tenant_id: UUID,
+    agent: str,
+    purpose: str,
+    model: str,
+    response: Message,
+    latency_ms: int,
+    agent_run_id: UUID | None,
 ) -> None:
     usage = costs.Usage(
         input_tokens=response.usage.input_tokens,
@@ -68,6 +86,7 @@ async def _journal(
         db.add(
             LlmCall(
                 tenant_id=tenant_id,
+                agent_run_id=agent_run_id,
                 purpose=purpose,
                 model=model,
                 input_tokens=usage.input_tokens,
@@ -86,17 +105,19 @@ async def _journal(
         await enqueue("notify_budget_alert_task", tenant_id)
 
 
-async def complete(
+async def create_message(
     tenant_id: UUID,
     *,
     agent: str,
     purpose: str,
     system: str,
     messages: list[MessageParam],
+    tools: list[ToolParam] | None = None,
     writer: bool = False,
     max_tokens: int = 4000,
-) -> str:
-    """Return the text of one reply. `system` must be frozen to benefit from the cache."""
+    agent_run_id: UUID | None = None,
+) -> Message:
+    """One reply of the model. `system` and `tools` must be frozen to benefit from the cache."""
     level = await costs.budget_level(tenant_id)
     if level is costs.Level.BLOCKED:
         raise BudgetExceeded
@@ -106,15 +127,36 @@ async def complete(
             raise RuntimeError(f"no price known for model {model}")
         started = time.monotonic()
         try:
-            response = await _create(model, system, messages, max_tokens)
+            response = await _create(model, system, messages, max_tokens, tools)
         except anthropic.APIError as error:
             if not _is_transient(error):
                 raise
             logger.warning("model %s unavailable: %s", model, type(error).__name__)
             continue
         latency_ms = int((time.monotonic() - started) * 1000)
-        await _journal(tenant_id, agent, purpose, model, response, latency_ms)
+        await _journal(tenant_id, agent, purpose, model, response, latency_ms, agent_run_id)
         if response.stop_reason == "refusal":
             raise LlmRefused
-        return "".join(block.text for block in response.content if block.type == "text")
+        return response
     raise LlmUnavailable
+
+
+async def complete(
+    tenant_id: UUID,
+    *,
+    agent: str,
+    purpose: str,
+    system: str,
+    messages: list[MessageParam],
+    writer: bool = False,
+) -> str:
+    """Return the text of one reply."""
+    response = await create_message(
+        tenant_id,
+        agent=agent,
+        purpose=purpose,
+        system=system,
+        messages=messages,
+        writer=writer,
+    )
+    return "".join(block.text for block in response.content if block.type == "text")

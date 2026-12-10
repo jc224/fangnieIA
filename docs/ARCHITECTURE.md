@@ -37,7 +37,7 @@ app/
   main.py                 # create_app(): middlewares, routeurs, gestion d'erreurs
   config.py               # class Settings(BaseSettings)
   db.py                   # engine, tenant_session(tenant_id), platform_session()
-  deps.py                 # dépendances FastAPI : current_user, current_tenant, db
+  deps.py                 # dépendances FastAPI : current_user, require_owner, require_superadmin
   models/
     base.py               # Base, mixins (id uuid, tenant_id, created_at, updated_at)
     tenant.py             # Tenant, AppUser, Membership, LoginCode
@@ -67,7 +67,7 @@ app/
     prompts/
       orchestrator.md, social.md, sales.md, ...
   connectors/
-    base.py               # Protocol commun + sélection réel/fake selon CONNECTORS_MODE
+    base.py               # Protocol des réseaux sociaux, compte connecté, appel HTTP commun
     meta.py               # Pages API (posts, commentaires, stats) + Messenger
     whatsapp.py           # WhatsApp Cloud API (notifications de validation, conversations)
     tiktok.py             # Content Posting API
@@ -129,7 +129,7 @@ Caddyfile
 - `db.tenant_session(tenant_id)` ouvre une transaction et exécute `SELECT set_config('app.tenant_id', :tid, true)` (portée transaction). Les routes API l’obtiennent via `deps.current_tenant`, les tâches ARQ reçoivent toujours `tenant_id` en premier argument.
 - Tables **globales sans RLS** (liste fermée) : `tenant`, `app_user`, `membership`, `login_code`, `webhook_event`.
   - `membership` a un `tenant_id` mais reste sans RLS : elle est lue à la connexion, avant le choix du tenant, quand `app.tenant_id` n'est pas encore défini. En contrepartie, ses requêtes sont filtrées strictement sur l'utilisateur authentifié (`user_id`).
-  - `webhook_event` contient les charges utiles brutes reçues des plateformes, donc possiblement des données de clients : `fangni_app` n'y a **aucun droit**, seul `fangni_platform` y accède (`SELECT`, `INSERT`, `UPDATE`). `tenant_id` est nul à la réception et renseigné après traitement. `payload` est effacé (mis à `NULL`) après 7 jours par une tâche cron quotidienne.
+  - `webhook_event` contient les charges utiles brutes reçues des plateformes, donc possiblement des données de clients : `fangni_app` n'y a **aucun droit**, seul `fangni_platform` y accède (`SELECT`, `INSERT`, `UPDATE`). `tenant_id` est nul à la réception et renseigné après traitement. `payload` est effacé (mis à `NULL`) après 7 jours par une tâche cron quotidienne. Pour rattacher un événement, ce rôle peut aussi lire les colonnes `tenant_id`, `platform` et `external_id` de `social_account`, jamais les jetons.
 - `db.platform_session()` (rôle `fangni_platform`) est réservée à trois usages : les routes super-admin (`api/v1/admin.py`, lecture des coûts), les webhooks (enregistrement et traitement de `webhook_event`) et la purge des payloads (`core/webhooks.py`). Aucun autre code ne l'utilise.
 - Test obligatoire (`tests/security/test_tenant_isolation.py`) : pour chaque table RLS, des données du tenant A sont invisibles et non modifiables depuis une session du tenant B. Le test découvre les tables automatiquement pour qu'une nouvelle table non protégée le fasse échouer.
 
@@ -151,9 +151,9 @@ Conventions : clé `id uuid default gen_random_uuid()`, `created_at timestamptz 
 
 | Table | Colonnes principales |
 |---|---|
-| `social_account` | platform (`facebook`, `tiktok`, `instagram`), external_id, name, access_token_enc bytea, refresh_token_enc bytea, token_expires_at, scopes text[], status (`connected`, `expired`, `error`), unique(tenant_id, platform, external_id) |
-| `media_asset` | kind (`image`, `video`), storage_path, mime, size_bytes, duration_s |
-| `social_post` | account_id, platform, status (`draft`, `pending_approval`, `scheduled`, `published`, `failed`, `rejected`), theme, format (`text`, `photo`, `video`), text, text_soussou, hashtags text[], call_to_action, media_id null, video_idea, scheduled_at, published_at, external_post_id, error, approval_id null, week_of date |
+| `social_account` | platform (`facebook`, `tiktok` ; `instagram` en V1), external_id, name, access_token_enc bytea, refresh_token_enc bytea, token_expires_at (date à partir de laquelle il faut se reconnecter, nulle pour une page Facebook), scopes text[], unique(platform, external_id) : une page n'appartient qu'à un tenant, qui reçoit ses webhooks. Le statut `connected` / `expired` est calculé par l'API |
+| `media_asset` | storage_path, mime, size_bytes (photos ; type et durée des vidéos à l'étape 1.3) |
+| `social_post` | platform, status (`draft`, `pending_approval`, `scheduled`, `published`, `failed`, `rejected`), theme, format (`text`, `photo`, `video`), text, text_soussou, hashtags text[], call_to_action, media_idea, scheduled_at, week_of date null (semaine générée), account_id, media_id, message (texte validé, écrit par le seul exécuteur), attempted_at (tentative unique), published_at, external_post_id, error |
 | `social_interaction` | account_id, platform, kind (`comment`, `message`), external_id unique, post_id null, author_name, author_external_id, text, intent, urgency (`normal`, `high`, `critical`), status (`new`, `draft_ready`, `replied`, `hidden`, `escalated`, `ignored`), reply_draft, lead_id null, received_at |
 | `post_metric` | post_id, captured_at, reach, views, reactions, comments, shares, clicks |
 
@@ -196,15 +196,27 @@ Conventions : clé `id uuid default gen_random_uuid()`, `created_at timestamptz 
 2. Le gérant voit la demande dans l'écran **Validations** (badge rouge dans la barre latérale) et reçoit une notification WhatsApp avec un lien signé (HV-2).
 3. Valider / Modifier / Refuser. « Modifier » enregistre `final` (la paire `draft`/`final` sert à l'apprentissage, HV-3).
 4. À l'approbation, une tâche ARQ `execute_approval(tenant_id, approval_id)` appelle l'exécuteur enregistré pour `action_type` (registre dans `approvals.py`), passe le statut à `executed` ou `failed`, écrit un `event`.
-5. Cron horaire : passage en `expired` des demandes dépassées.
+5. Cron horaire : passage en `expired` des demandes dépassées et remise en file des demandes approuvées jamais tentées.
+
+Règles d'exécution : `executed_at` est posé avant l'appel de l'exécuteur, une action n'est donc jamais tentée deux fois. Sans exécuteur enregistré, l'action est simulée en `CONNECTORS_MODE=fake` hors production, et passe en `failed` sinon. Le lien WhatsApp est signé et expire après 24 h ; il ne remplace pas la connexion.
 
 ### 5.2 Message ou commentaire entrant
 
 Webhook → vérification de signature → `webhook_event` via `platform_session()` (idempotence) → 200 → tâche `process_inbound` → création `social_interaction` ou `message` → orchestrateur (pré-filtre : STOP/ARRÊT, horaires, spam ; classification Haiku : intention + urgence + confiance ; si confiance < 0,6 → humain) → agent → brouillon de réponse → `approval_request` → exécution après validation.
 
+Webhook Meta (`/webhooks/meta`) : une ligne `webhook_event` par élément de `entry`, car une même livraison peut concerner plusieurs tenants ; la clé d'idempotence est l'empreinte de cet élément. Le worker (`process_webhook_task`) rattache l'événement au tenant propriétaire de la page ; la création des `social_interaction` arrive à l'étape 1.4.
+
+### 5.2 bis Connexion d'un réseau social
+
+`POST /api/v1/social/{platform}/connect` (propriétaire) crée un `state` à usage unique (Redis, 10 min) lié au tenant et renvoie l'URL d'autorisation. Le réseau renvoie le navigateur sur `GET /api/v1/social/{platform}/callback`, qui échange le code, chiffre les jetons (`core/crypto.py`), enregistre les comptes puis redirige vers `/reseaux`. En mode fake, l'URL d'autorisation est directement ce retour. `app/core/social.py` choisit le connecteur réel ou fake. Détails des autorisations : `docs/PLATFORMS.md`.
+
+### 5.2 ter Calendrier éditorial
+
+Bouton ou cron du dimanche 18 h → `agents/social.py` → le modèle appelle `proposer_calendrier` → le code vérifie les 8 publications (dates, montants présents dans le profil) → brouillons `social_post`. La période couvre les 7 jours à partir du lendemain et n'est générée qu'une fois (verrou PostgreSQL par tenant).
+
 ### 5.3 Publication programmée
 
-Validation d'un `social_post` → statut `scheduled`. Facebook : programmation native via l'API (entre 10 min et 30 jours) ou publication par cron ; TikTok : envoi via Content Posting API (en mode privé tant que l'audit n'est pas passé, sinon lien de partage manuel). Échec → statut `failed` + alerte en < 5 min (RS-4).
+« Envoyer en validation » passe le `social_post` en `pending_approval` et crée l'`approval_request` `publish_facebook` dans la même transaction. L'exécuteur (`core/publication.py`) enregistre le message validé, passe en `scheduled`, puis : programmation native Facebook entre 11 min et 29 jours ; publication immédiate si l'heure est passée ; sinon le cron (toutes les 5 min) s'en charge. Le même cron confirme les publications programmées. `attempted_at` garantit une seule tentative. Échec, interruption ou absence de confirmation 15 min après l'heure → `failed` + alerte (RS-4). Refus → `rejected`, expiration → `draft`. TikTok (étape 1.3) : Content Posting API, mode privé tant que l'audit n'est pas passé, sinon lien de partage manuel.
 
 ### 5.4 Paiement Djomy
 
@@ -213,7 +225,8 @@ Validation d'un `social_post` → statut `scheduled`. Facebook : programmation n
 ## 6. Couche LLM (`app/core/llm.py`)
 
 - Modèles par configuration : `LLM_MODEL_DEFAULT=claude-haiku-5-5`, `LLM_MODEL_WRITER=claude-sonnet-5-5`. Prix par million de jetons dans `config` (à vérifier sur la page de tarifs Anthropic au lancement).
-- `run_tools(agent, system_prompt, tools, messages, tenant_id, max_steps=8)` : boucle d'appels d'outils, `strict` sur les schémas, `cache_control` sur le prompt système et les outils.
+- `create_message()` fait un appel (avec ou sans outils) ; `complete()` en renvoie le texte.
+- La boucle d'outils est dans `agents/base.py` (`run_agent`) : un outil par tâche, schéma `strict`, 8 appels au plus, arrêt dès que l'outil réussit, sinon `agent_run.status = handed_off` et événement `agent.handed_off`. Le `cache_control` du prompt système couvre aussi les outils.
 - Avant chaque appel : lecture du coût du mois (`usage_cost`) ; ≥ 80 % → alerte ; ≥ 100 % → Sonnet interdit, Haiku seul ; ≥ 120 % → pas d'appel, réponse figée + transfert humain (cahier §12.4).
 - Après chaque appel : écrit `llm_call`, upsert `usage_cost`. Vérifie dans les tests que `cache_read_input_tokens` > 0 au deuxième appel identique.
 - Erreurs API : 2 nouvelles tentatives avec attente exponentielle, puis bascule sur le modèle de secours, puis message d'attente et remise en file (cahier §5 Résilience).
@@ -228,6 +241,13 @@ Validation d'un `social_post` → statut `scheduled`. Facebook : programmation n
 - **Sessions** : côté serveur dans Redis (jeton aléatoire, 12 h, révocable à la déconnexion) ; le jeton CSRF est renvoyé par `/auth/verify` et `/me`. Le rôle et le statut du tenant sont relus à chaque requête.
 - **PWA et 3G** : `vite-plugin-pwa` met en cache l'application et, en lecture, les listes de conversations et de tâches (cahier §5 Faible connexion) ; découpage du code par page (`React.lazy`) ; objectif page initiale < 300 Ko compressés.
 - **Erreurs** : un seul composant d'erreur et le `Toast` de la simulation ; les messages viennent de l'API (`detail`).
+
+## 6 ter. Rôles, limites de débit et adresse IP
+
+- Toute route réservée au propriétaire (écrans Suivi, Modèles IA, Abonnement et suivants) **doit** dépendre de `deps.require_owner` ; les routes super-admin dépendent de `deps.require_superadmin`. Le filtrage du menu React ne protège rien.
+- `POST /auth/request-code` : 5 demandes par heure et par numéro, 20 par heure et par adresse IP.
+- L'application lit seulement `request.client.host` et jamais `X-Forwarded-For`. Uvicorn remplace cette adresse par l'en-tête uniquement si la requête vient d'un proxy de confiance (`--forwarded-allow-ips`, `127.0.0.1` par défaut).
+- **À faire au déploiement** (sinon tous les clients partagent l'adresse de Caddy, donc la même limite) : 1) pare-feu : ports 80/443 ouverts aux seules plages Cloudflare ; 2) Caddy : `trusted_proxies` avec les plages Cloudflare, `client_ip_headers Cf-Connecting-Ip`, et `header_up X-Forwarded-For {client_ip}` vers `api` ; 3) uvicorn : `--proxy-headers --forwarded-allow-ips=<adresse de Caddy sur le réseau Docker>`, jamais `*` si le port 8000 est joignable autrement ; 4) vérifier avec deux connexions différentes que les adresses diffèrent.
 
 ## 7. Configuration (`.env.example`)
 
@@ -247,6 +267,7 @@ LLM_MODEL_DEFAULT=claude-haiku-5-5
 LLM_MODEL_WRITER=claude-sonnet-5-5
 META_APP_ID=
 META_APP_SECRET=
+META_LOGIN_CONFIG_ID=           # configuration Facebook Login for Business
 META_GRAPH_VERSION=             # renseigner la version en vigueur
 META_WEBHOOK_VERIFY_TOKEN=
 WHATSAPP_PHONE_NUMBER_ID=
@@ -257,6 +278,7 @@ DJOMY_API_KEY=
 DJOMY_SECRET=
 DJOMY_BASE_URL=
 SENTRY_DSN=
+DATA_DIR=data                   # photos, partagé par api et worker
 ```
 
 ## 8. Déploiement

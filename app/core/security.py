@@ -19,6 +19,7 @@ IP_CODE_LIMIT = 20
 CODE_LIMIT_WINDOW_SECONDS = 3600
 SESSION_TTL_SECONDS = 12 * 3600
 MIN_SECRET_KEY_LENGTH = 32
+OAUTH_STATE_TTL_SECONDS = 600
 
 
 @dataclass(frozen=True)
@@ -59,6 +60,24 @@ def hash_code(code: str) -> str:
 
 def matches(value: str, expected: str) -> bool:
     return hmac.compare_digest(value.encode(), expected.encode())
+
+
+def valid_meta_signature(body: bytes, header: str, app_secret: str) -> bool:
+    """X-Hub-Signature-256; refused while the app secret is not configured."""
+    expected = hmac.new(app_secret.encode(), body, hashlib.sha256).hexdigest()
+    return bool(app_secret) and matches(header, f"sha256={expected}")
+
+
+async def create_oauth_state(context: str) -> str:
+    state = secrets.token_urlsafe(32)
+    await _redis().set(f"oauth_state:{_digest(state)}", context, ex=OAUTH_STATE_TTL_SECONDS)
+    return state
+
+
+async def consume_oauth_state(state: str) -> str | None:
+    """Single use: a callback cannot be replayed."""
+    context: str | None = await _redis().getdel(f"oauth_state:{_digest(state)}")
+    return context
 
 
 async def _enforce_limit(key: str, limit: int) -> None:

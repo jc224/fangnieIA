@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import {
   ApiError,
   useMe,
@@ -23,6 +23,7 @@ function errorMessage(error: Error) {
 
 export function Login() {
   const { data: me } = useMe();
+  const from: string = useLocation().state?.from ?? "/";
   const requestCode = useRequestCode();
   const verifyCode = useVerifyCode();
   const [phone, setPhone] = useState("");
@@ -30,7 +31,7 @@ export function Login() {
   const codeSent = requestCode.isSuccess;
   const error = requestCode.error ?? verifyCode.error;
 
-  if (me) return <Navigate to="/" replace />;
+  if (me) return <Navigate to={from} replace />;
 
   function submit(event: FormEvent) {
     event.preventDefault();

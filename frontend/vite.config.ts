@@ -2,7 +2,15 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 
+// Static pages that Meta and TikTok must be able to read without logging in.
+const LEGAL_PAGES = ["confidentialite", "conditions", "suppression-donnees"];
+
 export default defineConfig({
+  build: {
+    rolldownOptions: {
+      input: ["index.html", ...LEGAL_PAGES.map((page) => `${page}.html`)],
+    },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -26,12 +34,19 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,png,woff2}"],
-        navigateFallbackDenylist: [/^\/api\//, /^\/webhooks\//],
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/webhooks\//,
+          ...LEGAL_PAGES.map((page) => new RegExp(`^/${page}`)),
+        ],
       },
     }),
   ],
   server: {
-    proxy: { "/api": "http://localhost:8000" },
+    proxy: {
+      "/api": "http://localhost:8000",
+      "/webhooks": "http://localhost:8000",
+    },
   },
   test: {
     environment: "jsdom",

@@ -75,7 +75,72 @@ Connexion de demonstration : `620000001` (proprietaire, Ygf) ou `620000002` (mem
 - `app/scripts/seed.py` : tenant JeunesCodeurs, deux comptes et deux validations en attente reprises de la simulation. Refuse en production.
 - Les tests utilisent aussi Redis (base 1).
 
-Limites actuelles : un utilisateur rattache a plusieurs tenants se connecte au plus ancien ; pas encore de gestion d'equipe a l'ecran, d'alerte de nouvelle connexion ni de limite par adresse IP.
+Limites actuelles : un utilisateur rattache a plusieurs tenants se connecte au plus ancien ; la gestion d'equipe a l'ecran et l'alerte de nouvelle connexion sont reportees.
+
+Complements : `require_owner` (`app/deps.py`) pour les futures routes reservees au proprietaire, et 20 demandes de code par heure et par adresse IP (configuration du proxy a faire au deploiement, `docs/ARCHITECTURE.md` §6 ter).
+
+## Etape 0.5 : journal, couche LLM, couts et validations
+
+Mise en route : `uv sync` (nouvelle dependance : `anthropic`), redemarrer l'API, puis lancer le worker (`uv run arq app.worker.WorkerSettings`) : sans lui, une demande validee reste en attente d'execution. Aucune migration nouvelle.
+
+- `app/core/events.py` : journal `event`, ecrit dans la meme transaction que le changement.
+- `app/core/llm.py` : seul appel a l'API Claude. Haiku 5.5 par defaut, Sonnet 5.5 pour la redaction, cache du prompt systeme, bascule sur l'autre modele en cas de panne, journal `llm_call` et `usage_cost`. A 100 % du plafond mensuel : Haiku seul ; a 120 % : aucun appel.
+- `app/core/costs.py` : tarifs officiels (releves le 9/12/2026), plafonds et rapport super-admin. A 80 % : evenement `budget.alert` et message WhatsApp.
+- `app/core/approvals.py` : demandes, decisions, execution par le worker (une seule tentative), expiration apres 24 h.
+- API : `GET/PATCH /api/v1/approvals`, `/approve`, `/reject` ; `GET /api/v1/admin/costs` (super-admin).
+- Front : ecran Validations (badge rafraichi toutes les 30 s) et ecran Couts (`/admin`).
+- Il n'y a pas encore d'executeur reel : en mode fake l'envoi est seulement ecrit dans les journaux du worker.
+
+Essais :
+
+```bash
+uv run python -m app.scripts.demo_approval   # cree une demande factice
+uv run python -m app.scripts.llm_check       # un appel reel, exige ANTHROPIC_API_KEY
+```
+
+## Etape 0.6 : connexion Facebook et TikTok
+
+Mise en route : `uv sync` (nouvelles dependances : `cryptography`, `respx` pour les tests), renseigner `TOKEN_ENC_KEY` dans `.env` (voir `.env.example`), `uv run alembic upgrade head` (migration `0003`), puis redemarrer l'API et le worker.
+
+- `app/connectors/meta.py` et `tiktok.py` : connexion OAuth reelle et version fake (aucun appel a Facebook ni a TikTok en `CONNECTORS_MODE=fake`). Aucune publication ni aucun message n'est envoye a cette etape.
+- `app/core/social.py` et `app/api/v1/social.py` : connexion reservee au proprietaire, jetons chiffres (`app/core/crypto.py`), table `social_account` avec RLS.
+- `app/api/webhooks/meta.py` : verification `hub.challenge`, signature `X-Hub-Signature-256`, enregistrement unique puis traitement par le worker.
+- Front : ecran Reseaux sociaux, panneau Comptes.
+- `docs/PLATFORMS.md` : autorisations demandees et demarches (revue Meta, audit TikTok).
+
+## Etape 1.1 : profil et calendrier editorial
+
+Mise en route : `uv run alembic upgrade head` (migration `0004`), puis redemarrer l'API et le worker. Une vraie generation exige `ANTHROPIC_API_KEY` ; aucune nouvelle variable.
+
+- Ecran `/reseaux/reglages` : activite, ton, objectifs, offre, horaires et sujets interdits (`tenant.business_profile`, modifiable par le proprietaire).
+- Ecran Reseaux sociaux : bouton « Generer la semaine » (8 brouillons sur les 7 jours a partir de demain), formulaire « Nouvelle publication » (modele de redaction seulement si coche), calendrier. Commentaires et statistiques arrivent aux etapes 1.4 et 1.5.
+- La generation ne publie rien : voir l'etape 1.2.
+- `app/agents/` : boucle bornee a 8 appels d'outils puis transfert humain (`base.py`), outils `proposer_calendrier` et `rediger_publication` (schemas stricts, montants absents du profil refuses), prompt fige `prompts/social.md`.
+- API : `GET/PUT /api/v1/social/profile`, `GET/POST /api/v1/social/posts`, `POST /api/v1/social/calendar`.
+- Worker : generation chaque dimanche a 18 h (heure de Conakry), avec message WhatsApp au gerant.
+- Demarches Meta et TikTok : `docs/SETUP_META_TIKTOK.md`.
+
+## Controle des mentions commerciales (complement de l'etape 1.1)
+
+- `app/core/claims.py` : controle deterministe, sans appel au modele, qui signale dans un brouillon ce que le profil ne justifie pas : « gratuit », « garanti », « offert » appliques a autre chose que dans le profil, « sans engagement » et « sans frais », remboursement, remise, promotion, pourcentage, formules de prix et montants absents.
+- Texte, version soussou, appel a l'action et hashtags sont controles. Les sujets interdits du profil ne justifient rien.
+- Calcule a chaque lecture : les brouillons deja en base sont signales, sans migration de donnees. Visible dans le calendrier et dans Validations.
+- Limites : seules les formulations francaises listees sont reconnues. Une promesse formulee autrement ou en soussou passe inapercue. « Demo gratuite » dans le profil autorise « demo gratuite » mais signale « demonstration gratuite » (faux positif volontaire). La relecture humaine reste le controle.
+- Le prompt `app/agents/prompts/social.md` interdit ces mentions.
+
+## Etape 1.2 : validation et publication Facebook (avec connecteur simule)
+
+Mise en route : `uv run alembic upgrade head` (migration `0005`), puis redemarrer l'API et le worker. Nouvelles variables : `DATA_DIR` (dossier des photos, `data` par defaut) et, en mode `live`, `META_LOGIN_CONFIG_ID`.
+
+- Calendrier : photo facultative (JPEG ou PNG, 4 Mo au plus), puis « Envoyer en validation » (choix de la page s'il y en a plusieurs). Seul Facebook est concerne ; TikTok arrive a l'etape 1.3.
+- La demande `publish_facebook` contient le message complet (texte, appel a l'action, hashtags) et la photo. Il est modifiable tant qu'elle est en attente ; seul le message valide est envoye. Un refus marque la publication « Refuse », une expiration (24 h) la remet en brouillon.
+- Envoi (`app/core/publication.py`) : programmation native Facebook entre 11 minutes et 29 jours ; sinon le cron de 5 minutes publie a l'heure (une heure deja passee part des la validation).
+- Une seule tentative par publication. Echec, envoi interrompu ou publication non confirmee 15 minutes apres l'heure : statut « Echec » et message WhatsApp au gerant, a verifier sur la page avant tout renvoi.
+- `app/connectors/meta.py` : `publish_post` et `is_published` (reel et fake). `app/core/media.py` et `storage.py` : photos (`media_asset`, RLS).
+- API : `POST /api/v1/social/posts/{id}/submit`, `PUT /api/v1/social/posts/{id}/photo` (fichier brut), `GET /api/v1/social/media/{id}`.
+- Connexion Meta : `config_id` de Facebook Login for Business a la place de `scope`.
+- Pages publiques (brouillons a completer) : `frontend/confidentialite.html`, `conditions.html`, `suppression-donnees.html`. Le proxy Vite transmet aussi `/webhooks`.
+- Non verifie : la publication sur une vraie page (critere de fin de l'etape 1.2, qui reste ouverte).
 
 ## Dette a revoir
 

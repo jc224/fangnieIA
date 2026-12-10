@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
 
 import pytest
@@ -7,7 +7,18 @@ from sqlalchemy.exc import DBAPIError
 
 from app.config import get_settings
 from app.db import get_engine, platform_session, tenant_session
-from app.models import AgentRun, ApprovalRequest, Base, Event, LlmCall, ToolCall, UsageCost
+from app.models import (
+    AgentRun,
+    ApprovalRequest,
+    Base,
+    Event,
+    LlmCall,
+    MediaAsset,
+    SocialAccount,
+    SocialPost,
+    ToolCall,
+    UsageCost,
+)
 
 GLOBAL_TABLES = ["alembic_version", "tenant", "app_user", "membership", "login_code"]
 GLOBAL_TABLES += ["webhook_event"]
@@ -49,6 +60,26 @@ def build_rows(tenant_id: UUID) -> list[Base]:
         ToolCall(tenant_id=tenant_id, agent_run_id=run.id, name="obtenir_prix", risk="read"),
         LlmCall(tenant_id=tenant_id, agent_run_id=run.id, purpose="test", model="test"),
         UsageCost(tenant_id=tenant_id, day=date(2026, 12, 9), agent="sales", model="test"),
+        SocialAccount(
+            tenant_id=tenant_id,
+            platform="facebook",
+            external_id=str(tenant_id),
+            name="Page",
+            access_token_enc=b"token",
+        ),
+        MediaAsset(tenant_id=tenant_id, storage_path="photo", mime="image/png", size_bytes=1),
+        SocialPost(
+            tenant_id=tenant_id,
+            platform="facebook",
+            theme="Astuce",
+            format="text",
+            text="Texte",
+            text_soussou="Texte",
+            hashtags=["#test"],
+            call_to_action="",
+            media_idea="",
+            scheduled_at=datetime(2026, 12, 9, tzinfo=UTC),
+        ),
     ]
 
 

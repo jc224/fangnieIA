@@ -175,6 +175,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/social/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Social Accounts */
+        get: operations["list_social_accounts_api_v1_social_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Business Profile */
+        get: operations["read_business_profile_api_v1_social_profile_get"];
+        /** Update Business Profile */
+        put: operations["update_business_profile_api_v1_social_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Social Posts */
+        get: operations["list_social_posts_api_v1_social_posts_get"];
+        put?: never;
+        /** Draft Social Post */
+        post: operations["draft_social_post_api_v1_social_posts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/posts/{post_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Social Post
+         * @description Send to validation; the publication only happens once approved.
+         */
+        post: operations["submit_social_post_api_v1_social_posts__post_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/posts/{post_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Attach Social Photo */
+        put: operations["attach_social_photo_api_v1_social_posts__post_id__photo_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/media/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Social Media */
+        get: operations["read_social_media_api_v1_social_media__media_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate Calendar */
+        post: operations["generate_calendar_api_v1_social_calendar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/{platform}/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect Social Account */
+        post: operations["connect_social_account_api_v1_social__platform__connect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -209,6 +350,10 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            /** Media Url */
+            media_url: string | null;
+            /** Warnings */
+            warnings: string[];
         };
         /** ApprovalDecision */
         ApprovalDecision: {
@@ -219,6 +364,44 @@ export interface components {
         ApprovalEdit: {
             /** Text */
             text: string;
+        };
+        /** Authorization */
+        Authorization: {
+            /** Authorization Url */
+            authorization_url: string;
+        };
+        /** BusinessProfile */
+        BusinessProfile: {
+            /**
+             * Activity
+             * @default
+             */
+            activity: string;
+            /**
+             * Tone
+             * @default
+             */
+            tone: string;
+            /**
+             * Objectives
+             * @default
+             */
+            objectives: string;
+            /**
+             * Offer
+             * @default
+             */
+            offer: string;
+            /**
+             * Hours
+             * @default
+             */
+            hours: string;
+            /**
+             * Forbidden Topics
+             * @default
+             */
+            forbidden_topics: string;
         };
         /** CodeRequest */
         CodeRequest: {
@@ -240,6 +423,34 @@ export interface components {
             today_usd: number;
             /** Month Usd */
             month_usd: number;
+        };
+        /** DraftRequest */
+        DraftRequest: {
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "facebook" | "tiktok";
+            /**
+             * Theme
+             * @enum {string}
+             */
+            theme: "Promotion" | "Astuce" | "Nouveauté" | "Coulisses";
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "Chaleureux" | "Professionnel" | "Énergique";
+            /**
+             * Scheduled At
+             * Format: date-time
+             */
+            scheduled_at: string;
+            /**
+             * Careful
+             * @default false
+             */
+            careful: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -281,6 +492,77 @@ export interface components {
             role: "owner" | "member";
             /** Csrf Token */
             csrf_token: string;
+        };
+        /** SocialAccountOut */
+        SocialAccountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "facebook" | "tiktok";
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "connected" | "expired";
+        };
+        /** SocialPostOut */
+        SocialPostOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "facebook" | "tiktok";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "pending_approval" | "scheduled" | "published" | "failed" | "rejected";
+            /** Theme */
+            theme: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "text" | "photo" | "video";
+            /** Text */
+            text: string;
+            /** Text Soussou */
+            text_soussou: string;
+            /** Hashtags */
+            hashtags: string[];
+            /** Call To Action */
+            call_to_action: string;
+            /** Media Idea */
+            media_idea: string;
+            /**
+             * Scheduled At
+             * Format: date-time
+             */
+            scheduled_at: string;
+            /** Message */
+            message: string | null;
+            /** Media Url */
+            media_url: string | null;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** Submission */
+        Submission: {
+            /** Account Id */
+            account_id?: string | null;
         };
         /** TenantCost */
         TenantCost: {
@@ -631,6 +913,282 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TenantCost"][];
+                };
+            };
+        };
+    };
+    list_social_accounts_api_v1_social_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialAccountOut"][];
+                };
+            };
+        };
+    };
+    read_business_profile_api_v1_social_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessProfile"];
+                };
+            };
+        };
+    };
+    update_business_profile_api_v1_social_profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusinessProfile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessProfile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_social_posts_api_v1_social_posts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPostOut"][];
+                };
+            };
+        };
+    };
+    draft_social_post_api_v1_social_posts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_social_post_api_v1_social_posts__post_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Submission"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_social_photo_api_v1_social_posts__post_id__photo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_social_media_api_v1_social_media__media_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_calendar_api_v1_social_calendar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialPostOut"][];
+                };
+            };
+        };
+    };
+    connect_social_account_api_v1_social__platform__connect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: "facebook" | "tiktok";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Authorization"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

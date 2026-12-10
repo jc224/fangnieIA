@@ -6,14 +6,21 @@ from uuid import UUID
 from arq import cron
 from arq.connections import RedisSettings
 
+from app.agents import social
 from app.config import get_settings
-from app.core import approvals
+from app.core import approvals, publication, social_content
+from app.core.errors import AppError, WeekAlreadyPlanned
 from app.core.notifications import notify_owners
-from app.core.webhooks import purge_webhook_payloads
+from app.core.queue import enqueue
+from app.core.webhooks import process_webhook_event, purge_webhook_payloads
 
 
 async def purge_webhook_payloads_task(ctx: dict[str, Any]) -> None:
     await purge_webhook_payloads()
+
+
+async def process_webhook_task(ctx: dict[str, Any], event_id: UUID) -> None:
+    await process_webhook_event(event_id)
 
 
 async def execute_approval_task(ctx: dict[str, Any], tenant_id: UUID, approval_id: UUID) -> None:
@@ -37,8 +44,41 @@ async def notify_budget_alert_task(ctx: dict[str, Any], tenant_id: UUID) -> None
     )
 
 
+async def publish_due_posts_task(ctx: dict[str, Any]) -> None:
+    await publication.publish_due()
+
+
+async def notify_publication_failure_task(
+    ctx: dict[str, Any], tenant_id: UUID, post_id: UUID
+) -> None:
+    link = f"{get_settings().app_base_url}/reseaux"
+    await notify_owners(
+        tenant_id,
+        "FANGNI AI : une publication Facebook a échoué. "
+        f"Vérifiez la page avant de la renvoyer : {link}",
+    )
+
+
 async def sweep_approvals_task(ctx: dict[str, Any]) -> None:
     await approvals.sweep()
+
+
+async def plan_weeks_task(ctx: dict[str, Any]) -> None:
+    for tenant_id in await social_content.tenants_to_plan():
+        await enqueue("generate_week_task", tenant_id)
+
+
+async def generate_week_task(ctx: dict[str, Any], tenant_id: UUID) -> None:
+    try:
+        await social.generate_week(tenant_id, "social.week.cron")
+    except WeekAlreadyPlanned:
+        return
+    except AppError as failure:
+        await notify_owners(
+            tenant_id, f"FANGNI AI : semaine éditoriale non générée. {failure.detail}"
+        )
+        return
+    await notify_owners(tenant_id, "FANGNI AI : vos brouillons de la semaine sont prêts.")
 
 
 async def on_startup(ctx: dict[str, Any]) -> None:
@@ -50,8 +90,18 @@ class WorkerSettings:
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     timezone = UTC
     on_startup = on_startup
-    functions = [execute_approval_task, notify_approval_task, notify_budget_alert_task]
+    functions = [
+        execute_approval_task,
+        generate_week_task,
+        notify_approval_task,
+        notify_budget_alert_task,
+        notify_publication_failure_task,
+        process_webhook_task,
+    ]
     cron_jobs = [
         cron(purge_webhook_payloads_task, hour=3, minute=0),
         cron(sweep_approvals_task, minute=0),
+        cron(publish_due_posts_task, minute=set(range(0, 60, 5))),
+        # Sunday 18:00 in Conakry, which is UTC.
+        cron(plan_weeks_task, weekday="sun", hour=18, minute=0),
     ]

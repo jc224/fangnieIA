@@ -3,7 +3,8 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api.v1 import admin, approvals, auth, health
+from app.api.v1 import admin, approvals, auth, health, social
+from app.api.webhooks import meta
 from app.core.errors import AppError
 
 
@@ -20,6 +21,8 @@ def create_app() -> FastAPI:
     app.include_router(auth.router, prefix="/api/v1", tags=["auth"])
     app.include_router(approvals.router, prefix="/api/v1", tags=["approvals"])
     app.include_router(admin.router, prefix="/api/v1", tags=["admin"])
+    app.include_router(social.router, prefix="/api/v1", tags=["social"])
+    app.include_router(meta.router, include_in_schema=False)
     return app
 
 

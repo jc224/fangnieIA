@@ -1,26 +1,35 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { useApprovals } from "../api/hooks/useApprovals";
 import { useMe } from "../api/hooks/useAuth";
+import { Badge } from "../components/Badge";
 import fr from "../i18n/fr.json";
-import { AGENT_PAGES, STEERING_PAGES } from "./navigation";
-
-function navLinks(entries: typeof AGENT_PAGES, isOwner: boolean) {
-  return entries
-    .filter(({ ownerOnly }) => isOwner || !ownerOnly)
-    .map(({ key, path }) => (
-      <NavLink
-        key={key}
-        to={path}
-        end
-        className={({ isActive }) => (isActive ? "on" : "")}
-      >
-        <i />
-        {fr.nav[key]}
-      </NavLink>
-    ));
-}
+import {
+  AGENT_PAGES,
+  STEERING_PAGES,
+  canOpen,
+  type NavEntry,
+} from "./navigation";
 
 export function Shell() {
-  const isOwner = useMe().data?.role === "owner";
+  const { data: me } = useMe();
+  const pendingCount = useApprovals("pending").data?.length ?? 0;
+
+  function navLinks(entries: NavEntry[]) {
+    return entries
+      .filter((entry) => canOpen(entry, me))
+      .map(({ key, path }) => (
+        <NavLink
+          key={key}
+          to={path}
+          end
+          className={({ isActive }) => (isActive ? "on" : "")}
+        >
+          <i />
+          {fr.nav[key]}
+          {key === "approvals" && <Badge count={pendingCount} />}
+        </NavLink>
+      ));
+  }
 
   return (
     <div className="app">
@@ -29,9 +38,9 @@ export function Shell() {
           <span className="logo">{fr.app.logo}</span>
           {fr.app.title}
         </div>
-        {navLinks(AGENT_PAGES, isOwner)}
+        {navLinks(AGENT_PAGES)}
         <div className="sep">{fr.nav.steering}</div>
-        {navLinks(STEERING_PAGES, isOwner)}
+        {navLinks(STEERING_PAGES)}
       </nav>
       <main className="main">
         <Outlet />

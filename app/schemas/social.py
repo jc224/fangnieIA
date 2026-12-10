@@ -1,0 +1,92 @@
+from datetime import UTC, datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import AwareDatetime, BaseModel, Field, field_validator
+
+from app.core.social import Platform
+from app.models import SocialAccount, SocialPost
+
+
+class SocialAccountOut(BaseModel):
+    id: UUID
+    platform: Platform
+    name: str
+    status: Literal["connected", "expired"]
+
+    @classmethod
+    def from_model(cls, account: SocialAccount) -> "SocialAccountOut":
+        expires_at = account.token_expires_at
+        expired = expires_at is not None and expires_at <= datetime.now(UTC)
+        return cls.model_validate(
+            {
+                "id": account.id,
+                "platform": account.platform,
+                "name": account.name,
+                "status": "expired" if expired else "connected",
+            }
+        )
+
+
+class Authorization(BaseModel):
+    authorization_url: str
+
+
+class BusinessProfile(BaseModel):
+    activity: str = Field("", max_length=1000)
+    tone: str = Field("", max_length=200)
+    objectives: str = Field("", max_length=1000)
+    offer: str = Field("", max_length=1000)
+    hours: str = Field("", max_length=200)
+    forbidden_topics: str = Field("", max_length=1000)
+
+
+class DraftRequest(BaseModel):
+    platform: Platform
+    theme: Literal["Promotion", "Astuce", "Nouveauté", "Coulisses"]
+    tone: Literal["Chaleureux", "Professionnel", "Énergique"]
+    scheduled_at: AwareDatetime
+    # Long-form writing model, only on request.
+    careful: bool = False
+
+    @field_validator("scheduled_at")
+    @classmethod
+    def in_the_future(cls, value: datetime) -> datetime:
+        if value <= datetime.now(UTC):
+            raise ValueError("the publication date is in the past")
+        return value
+
+
+def media_url(media_id: UUID | str | None) -> str | None:
+    return f"/api/v1/social/media/{media_id}" if media_id else None
+
+
+class Submission(BaseModel):
+    # Only needed when several pages are connected.
+    account_id: UUID | None = None
+
+
+class SocialPostOut(BaseModel):
+    id: UUID
+    platform: Platform
+    status: Literal["draft", "pending_approval", "scheduled", "published", "failed", "rejected"]
+    theme: str
+    format: Literal["text", "photo", "video"]
+    text: str
+    text_soussou: str
+    hashtags: list[str]
+    call_to_action: str
+    media_idea: str
+    scheduled_at: datetime
+    # The approved message, once validated.
+    message: str | None
+    media_url: str | None
+    # Claims that the business profile does not justify.
+    warnings: list[str]
+
+    @classmethod
+    def from_model(cls, post: SocialPost, warnings: list[str]) -> "SocialPostOut":
+        computed = {"warnings": warnings, "media_url": media_url(post.media_id)}
+        stored = set(cls.model_fields) - set(computed)
+        values = {name: getattr(post, name) for name in stored}
+        return cls.model_validate(values | computed)
