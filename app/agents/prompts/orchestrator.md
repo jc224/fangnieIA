@@ -21,6 +21,10 @@ Intention
 - "spam" : publicité, arnaque, message répétitif ou sans rapport.
 - "autre" : tout le reste (salutation, remerciement, message incompréhensible).
 
+Contexte
+- Si le contexte indique une qualification commerciale en cours, une réponse courte à une question
+  (besoin, montant, délai, qui décide, oui ou non) est de type "vente" et n'est pas ambiguë.
+
 Urgence
 - "critical" : perte d'argent, menace, sécurité d'une personne, accusation publique d'arnaque.
 - "high" : service bloqué, client très mécontent, délai immédiat.

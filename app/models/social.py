@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, LargeBinary, String, UniqueConstraint, text
+from sqlalchemy import CheckConstraint, ForeignKey, LargeBinary, String, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -78,17 +78,19 @@ class SocialPost(IdMixin, TenantMixin, Base):
 
 
 class SocialInteraction(IdMixin, TenantMixin, Base):
-    """A comment or a Messenger message received on a page. Its content is untrusted."""
+    """A comment, Messenger or WhatsApp message received. Its content is untrusted."""
 
     __tablename__ = "social_interaction"
     __table_args__ = (
         UniqueConstraint("tenant_id", "external_id"),
-        one_of("kind", "comment", "message"),
+        one_of("kind", "comment", "message", "whatsapp"),
+        CheckConstraint("(kind = 'whatsapp') = (account_id IS NULL)", name="account"),
         one_of("urgency", "normal", "high", "critical"),
         one_of("status", "new", "draft_ready", "replied", "hidden", "escalated", "ignored"),
     )
 
-    account_id: Mapped[UUID] = mapped_column(ForeignKey("social_account.id"))
+    # The page that received it; WhatsApp is not tied to a page.
+    account_id: Mapped[UUID | None] = mapped_column(ForeignKey("social_account.id"))
     kind: Mapped[str]
     external_id: Mapped[str]
     author_external_id: Mapped[str]

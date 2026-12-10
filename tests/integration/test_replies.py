@@ -58,6 +58,8 @@ class FakeClaude:
     def __init__(self) -> None:
         self.classes: dict[str, tuple[str, str, float]] = {}
         self.answers = [ANSWER]
+        # What the sales agent reads in the next message, field by field.
+        self.sheet: dict[str, Any] = {}
         self.calls: list[dict[str, Any]] = []
 
     async def create(self, **request: Any) -> Message:
@@ -69,7 +71,11 @@ class FakeClaude:
             reply = _reply(name, dict(zip(("intent", "urgency", "confidence"), found, strict=True)))
         else:
             answer = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
-            reply = _reply(name, {"text": answer})
+            arguments = {"text": answer}
+            if name == "maj_qualification":
+                unknown = dict.fromkeys(("need", "budget_gnf", "timeline", "decision_maker"))
+                arguments = unknown | self.sheet | {"reply": answer}
+            reply = _reply(name, arguments)
         reply._request_id = "req_test"
         return reply
 

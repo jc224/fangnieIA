@@ -889,3 +889,21 @@ fieldset {
 .item .message {
   white-space: pre-line;
 }
+
+/* Prospect sheet */
+.row.score,
+.row.factor {
+  flex-wrap: nowrap;
+}
+.row.factor {
+  margin-bottom: 6px;
+}
+.factor > span:first-child {
+  flex: 0 0 9em;
+}
+dl {
+  margin: 0;
+}
+dd {
+  margin: 0 0 8px;
+}

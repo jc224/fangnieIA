@@ -33,6 +33,11 @@ class ApprovalNotPending(AppError):
     detail = "Cette demande n'est plus en attente."
 
 
+class TemplateNotEditable(AppError):
+    status_code = 409
+    detail = "Un modèle de message approuvé ne peut pas être modifié."
+
+
 class InvalidOAuthState(AppError):
     detail = "La demande de connexion a expiré. Recommencez."
 

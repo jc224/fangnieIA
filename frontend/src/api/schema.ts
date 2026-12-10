@@ -669,7 +669,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "facebook" | "messenger";
+            source: "facebook" | "messenger" | "whatsapp";
             /**
              * Stage
              * @enum {string}
@@ -682,6 +682,23 @@ export interface components {
              * Format: date-time
              */
             last_activity_at: string;
+            /** Need */
+            need: string | null;
+            /** Budget Gnf */
+            budget_gnf: number | null;
+            /** Timeline */
+            timeline: ("now" | "soon" | "later") | null;
+            /** Decision Maker */
+            decision_maker: boolean | null;
+            /** Score */
+            score: number;
+            /**
+             * Temperature
+             * @enum {string}
+             */
+            temperature: "hot" | "warm" | "cold";
+            /** Factors */
+            factors: components["schemas"]["ScoreFactor"][];
         };
         /** Me */
         Me: {
@@ -741,6 +758,16 @@ export interface components {
             /** Prospects */
             prospects: number;
         };
+        /** ScoreFactor */
+        ScoreFactor: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "interactions" | "budget" | "timeline" | "source";
+            /** Points */
+            points: number;
+        };
         /** SocialAccountOut */
         SocialAccountOut: {
             /**
@@ -772,7 +799,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "comment" | "message";
+            kind: "comment" | "message" | "whatsapp";
             /** Author Name */
             author_name: string | null;
             /** Text */

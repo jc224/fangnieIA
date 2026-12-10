@@ -52,13 +52,18 @@ def classer_message(saved: list[Classification]) -> Tool:
     )
 
 
+def check_reply(profile: BusinessProfile, text: str) -> None:
+    """A proposed answer may only quote the amounts and links of the profile."""
+    known = " ".join(profile.model_dump(exclude={"forbidden_topics"}).values())
+    if amounts(text) - amounts(known):
+        raise ToolRejected("La réponse contient un montant absent du profil.")
+    if any(link.rstrip(".,;)") not in known for link in LINK.findall(text)):
+        raise ToolRejected("La réponse contient un lien absent du profil.")
+
+
 def proposer_reponse(profile: BusinessProfile, saved: list[str]) -> Tool:
     async def run(reply: Reply) -> dict[str, Any]:
-        known = " ".join(profile.model_dump(exclude={"forbidden_topics"}).values())
-        if amounts(reply.text) - amounts(known):
-            raise ToolRejected("La réponse contient un montant absent du profil.")
-        if any(link.rstrip(".,;)") not in known for link in LINK.findall(reply.text)):
-            raise ToolRejected("La réponse contient un lien absent du profil.")
+        check_reply(profile, reply.text)
         saved.append(reply.text)
         return {"saved": 1}
 

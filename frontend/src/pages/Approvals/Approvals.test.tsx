@@ -13,6 +13,7 @@ const item = vi.hoisted(() => ({
   text: "Brouillon",
   status: "pending",
   media_url: null,
+  editable: true,
   context: null as string | null,
   warnings: [] as string[],
 }));

@@ -1,5 +1,5 @@
 from app.models.base import Base
-from app.models.crm import Contact, Lead
+from app.models.crm import Contact, FollowUp, Lead
 from app.models.ops import (
     AgentRun,
     ApprovalRequest,
@@ -25,6 +25,7 @@ __all__ = [
     "Base",
     "Contact",
     "Event",
+    "FollowUp",
     "Lead",
     "LlmCall",
     "LoginCode",

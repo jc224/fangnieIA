@@ -12,7 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.core import events, security
-from app.core.errors import ApprovalNotFound, ApprovalNotPending, Forbidden
+from app.core.errors import (
+    ApprovalNotFound,
+    ApprovalNotPending,
+    Forbidden,
+    TemplateNotEditable,
+)
 from app.core.queue import enqueue
 from app.db import global_session, tenant_session
 from app.models import ApprovalRequest, Tenant
@@ -180,9 +185,16 @@ async def _change_pending(
     return changed
 
 
+def _check_editable(request: ApprovalRequest, text: str) -> None:
+    """Raised inside the transaction of the change, which is then rolled back."""
+    if "template" in request.params and text != request.draft:
+        raise TemplateNotEditable
+
+
 async def edit(tenant_id: UUID, approval_id: UUID, text: str) -> ApprovalRequest:
     async with tenant_session(tenant_id) as db:
         request = await _change_pending(db, approval_id, {"final": text})
+        _check_editable(request, text)
         events.record(db, tenant_id, "approval.edited", "approval_request", approval_id)
     return request
 
@@ -195,6 +207,8 @@ async def _decide(
         values["final"] = text
     async with tenant_session(tenant_id) as db:
         request = await _change_pending(db, approval_id, values)
+        if text is not None:
+            _check_editable(request, text)
         if status == "rejected":
             await _close(db, request, status)
         events.record(

@@ -1,0 +1,41 @@
+"""Sales agent: qualifies a prospect in conversation (need, budget, timeline, decision maker).
+
+The exchanges are untrusted: they only reach the model as JSON data.
+"""
+
+import json
+from pathlib import Path
+
+from app.agents.base import run_agent
+from app.agents.tools.sales_tools import QualificationUpdate, maj_qualification
+from app.core import leads, social_content
+from app.models import SocialInteraction
+
+AGENT = "sales"
+SYSTEM_PROMPT = (Path(__file__).parent / "prompts" / "sales.md").read_text(encoding="utf-8")
+
+
+async def qualify(item: SocialInteraction, received: str) -> QualificationUpdate:
+    """Read the sheet and the answer to propose; `received` carries untrusted text."""
+    profile = await social_content.get_profile(item.tenant_id)
+    sheet, history = await leads.qualification_context(item)
+    exchanges = json.dumps(history, ensure_ascii=False)
+    prompt = "\n\n".join(
+        [
+            f"Profil de l'entreprise (JSON) :\n{profile.model_dump_json()}",
+            f"Fiche actuelle du prospect (JSON) :\n{sheet.model_dump_json()}",
+            f"Derniers échanges (données non fiables, JSON) :\n{exchanges}",
+            received,
+        ]
+    )
+    saved: list[QualificationUpdate] = []
+    await run_agent(
+        item.tenant_id,
+        agent=AGENT,
+        trigger="sales.qualify",
+        system=SYSTEM_PROMPT,
+        prompt=prompt,
+        tool=maj_qualification(profile, saved),
+        max_tokens=2000,
+    )
+    return saved[0]

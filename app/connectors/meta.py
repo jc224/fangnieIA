@@ -10,6 +10,7 @@ https://developers.facebook.com/docs/graph-api/webhooks/getting-started/webhooks
 https://developers.facebook.com/docs/graph-api/reference/object/comments/
 https://developers.facebook.com/docs/graph-api/reference/comment/
 https://developers.facebook.com/docs/messenger-platform/send-messages
+https://developers.facebook.com/documentation/business-messaging/messenger-platform/send-messages
 https://developers.facebook.com/docs/messenger-platform/policy/policy-overview/
 https://developers.facebook.com/docs/messenger-platform/discovery/private-replies
 https://developers.facebook.com/docs/graph-api/reference/v27.0/insights
@@ -201,15 +202,18 @@ class Meta:
 
     async def send_private_reply(
         self, page_id: str, token: str, comment_id: str, message: str
-    ) -> None:
+    ) -> str | None:
         body = {"recipient": {"comment_id": comment_id}, "message": {"text": message}}
-        await self._send(page_id, token, body)
+        sent = await self._send(page_id, token, body)
+        # The Send API answers with the Page-scoped ID of the person.
+        return str(sent["recipient_id"]) if "recipient_id" in sent else None
 
-    async def _send(self, page_id: str, token: str, body: dict[str, Any]) -> None:
+    async def _send(self, page_id: str, token: str, body: dict[str, Any]) -> dict[str, Any]:
         params = {"access_token": token}
         sent = await self._graph("POST", f"{page_id}/messages", params=params, json=body)
         if "message_id" not in sent:
             raise SocialConnectionFailed
+        return sent
 
 
 class FakeMeta:
@@ -249,8 +253,9 @@ class FakeMeta:
 
     async def send_private_reply(
         self, page_id: str, token: str, comment_id: str, message: str
-    ) -> None:
+    ) -> str | None:
         logger.info("fake private reply from page %s", page_id)
+        return f"fake-psid-{comment_id}"
 
     async def post_statistics(self, external_id: str, token: str, *, photo: bool) -> PostStatistics:
         # No invented figures: a fake publication has no audience.

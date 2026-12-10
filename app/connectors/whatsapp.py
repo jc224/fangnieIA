@@ -15,6 +15,14 @@ class FakeWhatsApp:
     async def send_text(self, phone: str, text: str) -> None:
         logger.info("fake WhatsApp to %s: %s", phone, text)
 
+    async def send_message(self, phone: str, text: str) -> None:
+        """Message of a conversation: neither the person nor the content is logged."""
+        logger.info("fake WhatsApp conversation message sent")
+
+    async def send_template(self, phone: str, name: str) -> None:
+        """Approved template, the only message allowed outside the 24 h window."""
+        logger.info("fake WhatsApp template %s sent", name)
+
 
 def get_whatsapp() -> FakeWhatsApp:
     """Fails closed: the fake writes codes to the logs, so it is refused in production."""

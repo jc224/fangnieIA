@@ -13,6 +13,7 @@ from app.models import (
     Base,
     Contact,
     Event,
+    FollowUp,
     Lead,
     LlmCall,
     MediaAsset,
@@ -73,6 +74,17 @@ def build_rows(tenant_id: UUID) -> list[Base]:
         media_idea="",
         scheduled_at=datetime(2026, 12, 9, tzinfo=UTC),
     )
+    lead = Lead(id=uuid4(), tenant_id=tenant_id, contact_id=contact.id)
+    message = SocialInteraction(
+        id=uuid4(),
+        tenant_id=tenant_id,
+        account_id=account.id,
+        kind="comment",
+        external_id="comment",
+        author_external_id="author",
+        text="Texte",
+        received_at=datetime(2026, 12, 9, tzinfo=UTC),
+    )
     return [
         run,
         ApprovalRequest(
@@ -87,19 +99,18 @@ def build_rows(tenant_id: UUID) -> list[Base]:
         LlmCall(tenant_id=tenant_id, agent_run_id=run.id, purpose="test", model="test"),
         UsageCost(tenant_id=tenant_id, day=date(2026, 12, 9), agent="sales", model="test"),
         account,
-        SocialInteraction(
-            tenant_id=tenant_id,
-            account_id=account.id,
-            kind="comment",
-            external_id="comment",
-            author_external_id="author",
-            text="Texte",
-            received_at=datetime(2026, 12, 9, tzinfo=UTC),
-        ),
+        message,
         MediaAsset(tenant_id=tenant_id, storage_path="photo", mime="image/png", size_bytes=1),
         post,
         contact,
-        Lead(tenant_id=tenant_id, contact_id=contact.id),
+        lead,
+        FollowUp(
+            tenant_id=tenant_id,
+            lead_id=lead.id,
+            interaction_id=message.id,
+            step="d1",
+            due_at=datetime(2026, 12, 10, tzinfo=UTC),
+        ),
         PostMetric(
             tenant_id=tenant_id,
             post_id=post.id,

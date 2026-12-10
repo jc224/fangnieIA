@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter
 
-from app.core import approvals, inbound, replies, social_content
+from app.core import approvals, followup_sending, inbound, replies, social_content
 from app.core.claims import find_claims
 from app.deps import Authenticated
 from app.models import ApprovalRequest
@@ -14,7 +14,7 @@ router = APIRouter(prefix="/approvals")
 
 def _is_checked(request: ApprovalRequest) -> bool:
     """Texts that will be sent are compared with the business profile."""
-    sent = (replies.REPLY_COMMENT, replies.REPLY_MESSAGE)
+    sent = (replies.REPLY_COMMENT, replies.REPLY_MESSAGE, followup_sending.SEND_FOLLOW_UP)
     return request.action_type.startswith("publish_") or request.action_type in sent
 
 

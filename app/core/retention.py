@@ -59,10 +59,13 @@ async def _purge_tenant(tenant_id: UUID) -> None:
     expired = SocialInteraction.received_at < cutoff
     async with tenant_session(tenant_id) as db:
         await _erase_copies(db, expired)
-        # The journal of the model calls holds the proposed answers.
+        # The journal of the model calls holds the proposed answers and qualifications.
         await db.execute(
             update(ToolCall)
-            .where(ToolCall.name == "proposer_reponse", ToolCall.created_at < cutoff)
+            .where(
+                ToolCall.name.in_(["proposer_reponse", "maj_qualification"]),
+                ToolCall.created_at < cutoff,
+            )
             .values(args={})
         )
         erased = {

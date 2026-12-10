@@ -13,11 +13,13 @@ from uuid import UUID
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import approvals, crypto, events, leads
+from app.connectors.whatsapp import get_whatsapp
+from app.core import approvals, crypto, events, followups, leads
 from app.core.queue import enqueue
 from app.core.social import get_page_responder
 from app.db import tenant_session
 from app.models import SocialAccount, SocialInteraction
+from app.schemas.leads import Qualification
 
 REPLY_COMMENT = "reply_comment"
 REPLY_MESSAGE = "reply_message"
@@ -54,6 +56,8 @@ class Outcome:
     action: str | None = None
     draft: str | None = None
     prospect: bool = False
+    # Set when the sales agent wrote the draft.
+    qualification: Qualification | None = None
 
 
 def window_end(received_at: datetime) -> datetime:
@@ -62,7 +66,7 @@ def window_end(received_at: datetime) -> datetime:
 
 async def has_opted_out(db: AsyncSession, author_id: str) -> bool:
     query = select(SocialInteraction.id).where(
-        SocialInteraction.author_external_id == author_id,
+        SocialInteraction.author_external_id.in_(await leads.identities(db, author_id)),
         SocialInteraction.escalation_reason == "opt_out",
     )
     return await db.scalar(query.limit(1)) is not None
@@ -70,10 +74,10 @@ async def has_opted_out(db: AsyncSession, author_id: str) -> bool:
 
 async def with_welcome(db: AsyncSession, item: SocialInteraction, draft: str) -> str:
     """Added to the draft, so validated, until a private answer has reached the person."""
-    if item.kind != "message":
+    if item.kind == "comment":
         return draft
     answered = select(SocialInteraction.id).where(
-        SocialInteraction.kind == "message",
+        SocialInteraction.kind == item.kind,
         SocialInteraction.account_id == item.account_id,
         SocialInteraction.author_external_id == item.author_external_id,
         SocialInteraction.status == "replied",
@@ -84,9 +88,12 @@ async def with_welcome(db: AsyncSession, item: SocialInteraction, draft: str) ->
 
 
 async def _request(
-    db: AsyncSession, tenant_id: UUID, item: SocialInteraction, action: str, draft: str
+    db: AsyncSession, item: SocialInteraction, action: str, draft: str, agent: str = "social"
 ) -> UUID:
-    page = await db.scalar(select(SocialAccount.name).where(SocialAccount.id == item.account_id))
+    page: str | None = "WhatsApp"
+    if item.account_id is not None:
+        name = select(SocialAccount.name).where(SocialAccount.id == item.account_id)
+        page = await db.scalar(name)
     public = "commentaire" if item.kind == "comment" else "message privé"
     kind = "invitation en privé" if action == PRIVATE_REPLY else public
     expires_at = None
@@ -96,8 +103,8 @@ async def _request(
         expires_at = min(end, datetime.now(UTC) + timedelta(hours=24))
     return await approvals.add_request(
         db,
-        tenant_id,
-        agent="social",
+        item.tenant_id,
+        agent=agent,
         action_type=action,
         # No name here: this label is copied into notifications.
         target_label=f"{page} : {kind}",
@@ -112,7 +119,7 @@ async def _prospect(db: AsyncSession, item: SocialInteraction, interested: bool)
     await leads.record_activity(db, item.author_external_id)
     if not interested or not await leads.create_lead(db, item) or item.kind != "comment":
         return None
-    return await _request(db, item.tenant_id, item, PRIVATE_REPLY, INVITATION)
+    return await _request(db, item, PRIVATE_REPLY, INVITATION)
 
 
 async def settle(tenant_id: UUID, interaction_id: UUID, outcome: Outcome) -> None:
@@ -135,8 +142,11 @@ async def settle(tenant_id: UUID, interaction_id: UUID, outcome: Outcome) -> Non
         if item is None:
             return
         if outcome.action and outcome.draft:
-            requested.append(await _request(db, tenant_id, item, outcome.action, outcome.draft))
+            agent = "sales" if outcome.qualification else "social"
+            requested.append(await _request(db, item, outcome.action, outcome.draft, agent))
         requested.append(await _prospect(db, item, outcome.prospect))
+        if outcome.qualification:
+            await leads.apply_qualification(db, item.author_external_id, outcome.qualification)
         if outcome.reason:
             details = {"reason": outcome.reason, "intent": outcome.intent}
             events.record(
@@ -174,7 +184,7 @@ async def _claim(tenant_id: UUID, interaction_id: UUID) -> SocialInteraction:
 async def _check_window(db: AsyncSession, item: SocialInteraction) -> None:
     last = await db.scalar(
         select(func.max(SocialInteraction.received_at)).where(
-            SocialInteraction.kind == "message",
+            SocialInteraction.kind == item.kind,
             SocialInteraction.account_id == item.account_id,
             SocialInteraction.author_external_id == item.author_external_id,
         )
@@ -185,11 +195,14 @@ async def _check_window(db: AsyncSession, item: SocialInteraction) -> None:
 
 async def _send(tenant_id: UUID, action: str, item: SocialInteraction, text: str) -> None:
     async with tenant_session(tenant_id) as db:
-        page = await db.get(SocialAccount, item.account_id)
+        page = await db.get(SocialAccount, item.account_id) if item.account_id else None
         if action != HIDE_COMMENT and await has_opted_out(db, item.author_external_id):
             raise ReplyNotAllowed
         if action == REPLY_MESSAGE:
             await _check_window(db, item)
+    if item.kind == "whatsapp":
+        await get_whatsapp().send_message(item.author_external_id, text)
+        return
     if page is None:
         raise ReplyNotAllowed
     token = crypto.decrypt(page.access_token_enc)
@@ -231,6 +244,10 @@ async def _execute(tenant_id: UUID, action: str, params: dict[str, Any], text: s
         await _finish(
             tenant_id, interaction_id, "interaction.replied", status="replied", reply_draft=text
         )
+    if action == REPLY_MESSAGE:
+        async with tenant_session(tenant_id) as db:
+            await leads.mark_contacted(db, item.author_external_id)
+            await followups.plan(db, item)
 
 
 async def _close(db: AsyncSession, params: dict[str, Any], status: str) -> None:
@@ -261,9 +278,13 @@ async def _invite(tenant_id: UUID, params: dict[str, Any], text: str) -> None:
     if page is None or end <= datetime.now(UTC):
         raise ReplyNotAllowed
     token = crypto.decrypt(page.access_token_enc)
-    await get_page_responder().send_private_reply(page.external_id, token, item.external_id, text)
+    messenger_id = await get_page_responder().send_private_reply(
+        page.external_id, token, item.external_id, text
+    )
     async with tenant_session(tenant_id) as db:
-        await leads.mark_contacted(db, interaction_id)
+        if messenger_id:
+            await leads.link_messenger(db, item.author_external_id, messenger_id)
+        await leads.mark_contacted(db, item.author_external_id)
         events.record(db, tenant_id, "lead.contacted", "social_interaction", interaction_id)
 
 

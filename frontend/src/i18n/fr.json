@@ -76,6 +76,7 @@
     "nothing": "Rien à valider. Les agents attendent de nouvelles tâches.",
     "noHistory": "Aucune décision pour l'instant.",
     "draft": "Texte à envoyer à",
+    "template": "Modèle de message approuvé : le texte ne peut pas être modifié.",
     "approve": "Valider",
     "edit": "Modifier",
     "reject": "Refuser",
@@ -100,7 +101,7 @@
       "reply_message": "Réponse à un message",
       "hide_comment": "Masquage d'un commentaire",
       "send_private_reply": "Invitation en privé",
-      "send_follow_up": "Relance WhatsApp",
+      "send_follow_up": "Relance",
       "send_quote": "Envoi de devis",
       "create_payment_link": "Lien de paiement"
     },
@@ -177,11 +178,48 @@
     "stage": "Étape",
     "source": "Origine",
     "message": "Message d'origine",
+    "score": "Score",
+    "why": "Pourquoi ce score",
+    "sheet": "Fiche de qualification",
+    "need": "Besoin",
+    "budget": "Budget",
+    "timeline": "Délai",
+    "decisionMaker": "Décide lui-même",
+    "unknown": "Inconnu",
+    "yes": "Oui",
+    "no": "Non",
+    "currency": "GNF",
+    "timelines": {
+      "now": "Moins d'un mois",
+      "soon": "Un à trois mois",
+      "later": "Plus de trois mois"
+    },
+    "temperatures": {
+      "hot": "Chaud",
+      "warm": "Tiède",
+      "cold": "Froid"
+    },
+    "factors": {
+      "interactions": "Interactions",
+      "budget": "Budget connu",
+      "timeline": "Délai court",
+      "source": "Origine"
+    },
     "lastActivity": "Dernière activité",
     "erased": "Effacé",
+    "followUps": "Relances",
+    "noFollowUp": "Aucune relance prévue.",
+    "followUpStatus": {
+      "planned": "prévue",
+      "pending_approval": "à valider",
+      "sent": "envoyée",
+      "cancelled": "annulée",
+      "failed": "échec"
+    },
     "sources": {
       "facebook": "Commentaire Facebook",
-      "messenger": "Messenger"
+      "messenger": "Messenger",
+      "whatsapp": "WhatsApp"
     },
     "stages": {
       "new": "Nouveau",
@@ -270,7 +308,8 @@
     "takeOver": "À reprendre par une personne :",
     "kinds": {
       "comment": "Commentaire",
-      "message": "Message privé"
+      "message": "Message privé",
+      "whatsapp": "WhatsApp"
     },
     "intents": {
       "vente": "Demande commerciale",

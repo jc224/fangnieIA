@@ -34,6 +34,8 @@ class Approval(BaseModel):
     created_at: datetime
     expires_at: datetime
     media_url: str | None
+    # False for an approved message template, sent as it is.
+    editable: bool
     # Choices of a TikTok publication, shown before validating.
     tiktok_options: TikTokOptions | None
     # Claims of a publication or answer that the business profile does not justify.
@@ -49,6 +51,7 @@ class Approval(BaseModel):
             "context": context,
             "text": current_text(request),
             "warnings": warnings,
+            "editable": "template" not in request.params,
             "media_url": media_url(request.params.get("media_id")),
             "tiktok_options": request.params.get("options"),
         }

@@ -178,6 +178,18 @@ Mise en route : `uv run alembic upgrade head` (migration `0007`) **avant** de re
 - Conservation : une fiche prospect est effacee 24 mois apres le dernier message de la personne.
 - Limites : les publications faites directement sur Facebook ne sont pas suivies ; les prospects par publication ne comptent que les commentaires recus apres cette migration et apres le premier releve ; en mode `fake`, les statistiques sont vides ou nulles. Non verifie sur une vraie page : l'etape reste ouverte.
 
+## Etape 2.1 : fiches prospects et qualification
+
+Mise en route : `uv run alembic upgrade head` (migration `0009`) **avant** de redemarrer l'API puis le worker. Aucune nouvelle variable ni dependance.
+
+- Agent Vente (`app/agents/sales.py`, Haiku) : en conversation privee, une question a la fois (besoin, budget, delai, decideur). L'outil `maj_qualification` enregistre seulement ce que la personne a dit et propose la reponse. Aucune reponse ne part sans validation, sur Messenger comme sur WhatsApp, et seulement dans les 24 h.
+- Fiche complete : le prospect passe a « Qualifie ».
+- Score par regles (`app/core/scoring.py`) : interactions, budget connu, delai de moins d'un mois, origine. Chaud a partir de 75, tiede a partir de 40, froid en dessous.
+- Ecran Vente : liste triee par score et fiche detaillee avec les facteurs du score.
+- Commentaire puis Messenger : a l'envoi de l'invitation privee, l'identifiant Messenger renvoye par Meta est rattache au prospect ; une fiche Messenger deja creee est fusionnee.
+- WhatsApp (connecteur simule, `CONNECTORS_MODE=fake`) : `uv run python -m app.scripts.simulate_whatsapp +224620000099 "Mariama" "C'est combien ?"`.
+- Limites : sans invitation envoyee, une personne qui commente puis ecrit en prive donne deux fiches ; WhatsApp n'est pas rapproche de Facebook. La fiche n'est pas modifiable a la main. Le rattachement par `recipient_id` n'est pas verifie sur une vraie page.
+
 ## Etape 1.3 : TikTok et videos (avec connecteur simule)
 
 Mise en route : `uv run alembic upgrade head` (migration `0008`) **avant** de redemarrer l'API puis le worker. Variables facultatives : `VIDEO_MAX_MB` (100 par defaut, 1024 au plus) et `TIKTOK_AUDITED` (`false` ; a passer a `true` seulement apres l'audit TikTok). Aucune dependance nouvelle.

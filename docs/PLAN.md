@@ -115,7 +115,7 @@ Les identifiants entre crochets renvoient aux exigences du cahier des charges (`
 - Score par règles (MVP) inspiré de la simulation : interactions, budget connu, délai connu, poids de la source ; température chaud/tiède/froid.
 - Conversation Messenger et WhatsApp avec l'agent Vente (Haiku) : questions de qualification BANT simplifiées, mise à jour de la fiche via `maj_qualification`.
 - **Critère de fin** : un prospect venu d'un commentaire Facebook est qualifié par conversation et sa fiche est complète.
-- [ ] Terminé
+- [x] Terminé
 
 ### Étape 2.2 — Relances planifiées [VE-3, CU2]
 - `follow_up` J+1, J+3, J+7 créées automatiquement ; chaque relance passe en validation (première relance obligatoire en MVP) ; respect de la fenêtre WhatsApp 24 h (modèle approuvé sinon) ; arrêt si réponse ou STOP.

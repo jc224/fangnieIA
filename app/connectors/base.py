@@ -61,8 +61,11 @@ class PageResponder(Protocol):
 
     async def send_private_reply(
         self, page_id: str, token: str, comment_id: str, message: str
-    ) -> None:
-        """One private message to the author of a comment, at most 7 days after it."""
+    ) -> str | None:
+        """One private message to the author of a comment, at most 7 days after it.
+
+        Return the identifier of the person for private messages, when the network gives it.
+        """
         ...
 
 

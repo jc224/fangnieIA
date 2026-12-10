@@ -14,10 +14,10 @@ from uuid import UUID
 
 from sqlalchemy import func, select
 
-from app.agents import social
+from app.agents import sales, social
 from app.agents.base import run_agent
 from app.agents.tools.inbound_tools import Classification, classer_message
-from app.core import replies
+from app.core import leads, replies
 from app.core.replies import Outcome
 from app.db import tenant_session
 from app.models import SocialInteraction
@@ -25,6 +25,8 @@ from app.models import SocialInteraction
 AGENT = "orchestrator"
 SYSTEM_PROMPT = (Path(__file__).parent / "prompts" / "orchestrator.md").read_text(encoding="utf-8")
 MIN_CONFIDENCE = 0.6
+# A project to describe is a prospect too, as long as there is no specification module.
+PROSPECT_INTENTS = ("vente", "cahier_des_charges")
 MAX_PROMPT_TEXT = 2000
 # Beyond these, a person is flooding the page and costs money without a reason.
 MAX_PER_HOUR = 10
@@ -64,7 +66,7 @@ async def prefilter(item: SocialInteraction) -> Outcome | None:
         return Outcome(reason="attachment")
     if LINK.search(item.text.lower()) or await _is_flood(item):
         return _unwanted(item, Outcome(intent="spam", reason="spam"))
-    if item.kind == "message" and replies.window_end(item.received_at) <= datetime.now(UTC):
+    if item.kind != "comment" and replies.window_end(item.received_at) <= datetime.now(UTC):
         return Outcome(reason="window_closed")
     return None
 
@@ -78,7 +80,7 @@ def route(item: SocialInteraction, found: Classification) -> Outcome:
         reason = "spam" if found.intent == "spam" else "insult"
         return _unwanted(item, replace(outcome, reason=reason))
     action = replies.REPLY_COMMENT if item.kind == "comment" else replies.REPLY_MESSAGE
-    outcome = replace(outcome, prospect=found.intent == "vente")
+    outcome = replace(outcome, prospect=found.intent in PROSPECT_INTENTS)
     if found.intent == "reclamation":
         return replace(outcome, reason="complaint", action=action)
     if found.urgency != "normal":
@@ -93,17 +95,43 @@ def prompt_for(item: SocialInteraction) -> str:
 
 
 async def classify(item: SocialInteraction) -> Classification:
+    async with tenant_session(item.tenant_id) as db:
+        qualifying = item.kind != "comment" and await leads.is_qualifying(
+            db, item.author_external_id
+        )
+    context = "Contexte : qualification commerciale en cours.\n" if qualifying else ""
     saved: list[Classification] = []
     await run_agent(
         item.tenant_id,
         agent=AGENT,
         trigger="orchestrator.classify",
         system=SYSTEM_PROMPT,
-        prompt=prompt_for(item),
+        prompt=context + prompt_for(item),
         tool=classer_message(saved),
         max_tokens=1000,
     )
     return saved[0]
+
+
+async def _for_sales(item: SocialInteraction, outcome: Outcome) -> bool:
+    """Private conversations of interested people and of prospects still to qualify."""
+    if outcome.action != replies.REPLY_MESSAGE or outcome.reason:
+        return False
+    if outcome.prospect:
+        return True
+    async with tenant_session(item.tenant_id) as db:
+        return await leads.is_qualifying(db, item.author_external_id)
+
+
+async def _draft(item: SocialInteraction, outcome: Outcome) -> Outcome:
+    if await _for_sales(item, outcome):
+        found = await sales.qualify(item, prompt_for(item))
+        outcome = replace(outcome, qualification=found)
+        draft = found.reply
+    else:
+        draft = await social.draft_reply(item.tenant_id, prompt_for(item))
+    async with tenant_session(item.tenant_id) as db:
+        return replace(outcome, draft=await replies.with_welcome(db, item, draft))
 
 
 async def _decide(item: SocialInteraction) -> Outcome:
@@ -114,10 +142,7 @@ async def _decide(item: SocialInteraction) -> Outcome:
             return filtered
         outcome = route(item, await classify(item))
         if outcome.action in (replies.REPLY_COMMENT, replies.REPLY_MESSAGE):
-            draft = await social.draft_reply(item.tenant_id, prompt_for(item))
-            async with tenant_session(item.tenant_id) as db:
-                draft = await replies.with_welcome(db, item, draft)
-            outcome = replace(outcome, draft=draft)
+            outcome = await _draft(item, outcome)
     except Exception as failure:
         # The message of the error may quote what the person wrote: only its type is logged.
         logger.warning("interaction %s not handled: %s", item.id, type(failure).__name__)

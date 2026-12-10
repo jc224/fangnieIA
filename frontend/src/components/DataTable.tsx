@@ -41,7 +41,14 @@ export function DataTable<T>({
             <tr
               key={rowKey(row)}
               className={rowKey(row) === selectedKey ? "sel" : undefined}
+              tabIndex={onSelect && 0}
               onClick={onSelect && (() => onSelect(row))}
+              onKeyDown={
+                onSelect &&
+                ((event) => {
+                  if (event.key === "Enter") onSelect(row);
+                })
+              }
             >
               {columns.map((column) => (
                 <td

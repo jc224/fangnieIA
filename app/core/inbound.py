@@ -1,4 +1,6 @@
-"""Comments and messages received on the Facebook pages, read from the Meta webhooks.
+"""Received comments and messages: Facebook pages, read from the Meta webhooks, and WhatsApp.
+
+WhatsApp has no webhook yet: only the simulated reception below exists.
 
 Formats, Graph API v27.0 (documentation read on 2026-12-10):
 https://developers.facebook.com/docs/graph-api/webhooks/reference/page/ (feed)
@@ -12,12 +14,12 @@ from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
-from app.core import events
+from app.core import events, followups
 from app.core.queue import enqueue
 from app.db import tenant_session
 from app.models import SocialAccount, SocialInteraction
@@ -96,17 +98,9 @@ def parse_entry(entry: dict[str, Any]) -> Iterator[Inbound]:
                 yield found
 
 
-async def ingest(tenant_id: UUID, page_id: str, entry: dict[str, Any]) -> None:
+async def _store(tenant_id: UUID, account_id: UUID | None, found: list[Inbound]) -> None:
     """Store each interaction once, then queue those that are not handled yet."""
-    found = list(parse_entry(entry))
-    if not found:
-        return
     async with tenant_session(tenant_id) as db:
-        account_id = await db.scalar(
-            select(SocialAccount.id).where(
-                SocialAccount.platform == "facebook", SocialAccount.external_id == page_id
-            )
-        )
         for item in found:
             created = await db.scalar(
                 insert(SocialInteraction)
@@ -121,6 +115,8 @@ async def ingest(tenant_id: UUID, page_id: str, entry: dict[str, Any]) -> None:
             )
             if created is not None:
                 events.record(db, tenant_id, "message.received", "social_interaction", created)
+                reason = "opt_out" if _opt_out(item.text) else "answered"
+                await followups.cancel(db, item.author_external_id, reason)
         waiting = await db.scalars(
             select(SocialInteraction.id).where(
                 SocialInteraction.external_id.in_([item.external_id for item in found]),
@@ -130,6 +126,26 @@ async def ingest(tenant_id: UUID, page_id: str, entry: dict[str, Any]) -> None:
         waiting_ids = waiting.all()
     for interaction_id in waiting_ids:
         await enqueue("process_interaction_task", tenant_id, interaction_id)
+
+
+async def ingest(tenant_id: UUID, page_id: str, entry: dict[str, Any]) -> None:
+    found = list(parse_entry(entry))
+    if not found:
+        return
+    async with tenant_session(tenant_id) as db:
+        account_id = await db.scalar(
+            select(SocialAccount.id).where(
+                SocialAccount.platform == "facebook", SocialAccount.external_id == page_id
+            )
+        )
+    await _store(tenant_id, account_id, found)
+
+
+async def receive_whatsapp(tenant_id: UUID, phone: str, name: str, text: str) -> None:
+    received = Inbound(
+        "whatsapp", f"whatsapp:{uuid4().hex}", phone, name, text[:MAX_TEXT], datetime.now(UTC)
+    )
+    await _store(tenant_id, None, [received])
 
 
 async def list_interactions(tenant_id: UUID) -> Sequence[SocialInteraction]:

@@ -55,7 +55,8 @@ app/
     storage.py            # save()/open()/url() des fichiers
     webhooks.py           # purge des payloads de webhook_event
     retention.py          # effacement des messages et prospects après la durée de conservation
-    leads.py              # prospects issus des pages
+    leads.py              # prospects : fiches, qualification, identités Messenger
+    scoring.py            # score par règles (MVP)
     statistics.py         # relevé quotidien et tableau des publications
     errors.py
   agents/
@@ -157,15 +158,15 @@ Conventions : clé `id uuid default gen_random_uuid()`, `created_at timestamptz 
 | `social_account` | platform (`facebook`, `tiktok` ; `instagram` en V1), external_id, name, access_token_enc bytea, refresh_token_enc bytea, token_expires_at (date à partir de laquelle il faut se reconnecter, nulle pour une page Facebook), scopes text[], unique(platform, external_id) : une page n'appartient qu'à un tenant, qui reçoit ses webhooks. Le statut `connected` / `expired` est calculé par l'API |
 | `media_asset` | storage_path, mime, size_bytes, duration_s (vidéos seulement) |
 | `social_post` | platform, status (`draft`, `pending_approval`, `scheduled`, `published`, `failed`, `rejected`), theme, format (`text`, `photo`, `video`), text, text_soussou, hashtags text[], call_to_action, media_idea, scheduled_at, week_of date null (semaine générée), account_id, media_id, message (texte validé, écrit par le seul exécuteur), tiktok_options jsonb (mode `direct` / `manual` et réglages validés), attempted_at (tentative unique), published_at, external_post_id, error |
-| `social_interaction` | account_id, kind (`comment`, `message`), external_id (unique par tenant), author_name, author_external_id, post_external_id (publication commentée), text, received_at, intent, confidence, urgency (`normal`, `high`, `critical`), status (`new`, `draft_ready`, `replied`, `hidden`, `escalated`, `ignored`), escalation_reason, reply_draft, attempted_at (tentative unique) |
+| `social_interaction` | account_id (nul pour WhatsApp), kind (`comment`, `message`, `whatsapp`), external_id (unique par tenant), author_name, author_external_id, post_external_id (publication commentée), text, received_at, intent, confidence, urgency (`normal`, `high`, `critical`), status (`new`, `draft_ready`, `replied`, `hidden`, `escalated`, `ignored`), escalation_reason, reply_draft, attempted_at (tentative unique) |
 | `post_metric` | post_id, captured_on (un relevé par jour), reach, views, clicks (nuls si Facebook ne les donne pas), reactions, comments, shares. `social_post.story_id` : identifiant de la publication sur la page |
 
 ### CRM et vente (module 2)
 
 | Table | Colonnes principales |
 |---|---|
-| `contact` | étape 1.5 : name, source (`facebook`, `messenger`), external_id (unique par tenant). Étape 2 : phone, email, company, sector, autres sources, marketing_opt_in, opted_out_at |
-| `lead` | étape 1.5 : contact_id, stage (`new`, `contacted`, `qualified`, `quote_sent`, `negotiation`, `won`, `lost`), source_interaction_id null, last_activity_at. Étape 2 : need, budget_gnf, timeline, decision_maker, score int (0–100, règles en MVP), temperature (`hot`, `warm`, `cold`), estimated_value_gnf, owner_user_id null |
+| `contact` | name, source (`facebook`, `messenger`, `whatsapp`), external_id (unique par tenant ; numéro de téléphone pour WhatsApp), messenger_id null (identifiant privé d'une personne vue d'abord en commentaire). Plus tard : email, company, sector, marketing_opt_in, opted_out_at |
+| `lead` | contact_id, stage (`new`, `contacted`, `qualified`, `quote_sent`, `negotiation`, `won`, `lost`), source_interaction_id null, last_activity_at, need, budget_gnf, timeline (`now`, `soon`, `later`), decision_maker. Score et température sont calculés à la lecture (`core/scoring.py`), non stockés. Plus tard : estimated_value_gnf, owner_user_id |
 | `conversation` | contact_id, channel (`whatsapp`, `messenger`, `web`), current_agent, summary (résumé glissant), last_inbound_at (fenêtre 24 h), status (`open`, `human`, `closed`) |
 | `message` | conversation_id, direction (`in`, `out`), author (`contact`, `agent`, `human`), text, external_id unique null, created_at |
 | `follow_up` | lead_id, step (`d1`, `d3`, `d7`), due_at, status (`planned`, `pending_approval`, `sent`, `cancelled`), approval_id null |
@@ -211,7 +212,9 @@ Conservation (cahier §11.1) : cron quotidien, un `tenant_session` par tenant (`
 
 Webhook Meta (`/webhooks/meta`) : une ligne `webhook_event` par élément de `entry`, car une même livraison peut concerner plusieurs tenants ; la clé d'idempotence est l'empreinte de cet élément. Le worker (`process_webhook_task`) rattache l'événement au tenant propriétaire de la page puis crée les `social_interaction`.
 
-Prospects [RS-7] : à l'enregistrement de la décision, une intention « vente » crée `contact` + `lead` (`core/leads.py`), une fois par personne. Pour un commentaire, la même transaction ajoute une demande `send_private_reply` (réponse privée Messenger : un seul message, 7 jours au plus après le commentaire). La conservation efface la fiche 24 mois après le dernier message de la personne.
+Prospects [RS-7] : à l'enregistrement de la décision, une intention « vente » ou « cahier_des_charges » (pas encore de module dédié) crée `contact` + `lead` (`core/leads.py`), une fois par personne. Pour un commentaire, la même transaction ajoute une demande `send_private_reply` (réponse privée Messenger : un seul message, 7 jours au plus après le commentaire). La conservation efface la fiche 24 mois après le dernier message de la personne.
+
+Qualification [VE-1] : un message privé (Messenger ou WhatsApp) d'une personne intéressée ou d'un prospect à qualifier va à l'agent Vente (`agents/sales.py`), qui appelle une seule fois `maj_qualification` (besoin, budget, délai, décideur, réponse proposée). La fiche est mise à jour sans validation (écriture interne) ; la réponse passe par `approval_request` `reply_message`. Fiche complète : étape `qualified`. L'historique envoyé au modèle vient de `social_interaction` (10 derniers messages) ; les tables `conversation` et `message` ne sont pas encore créées. La réponse à l'invitation privée renvoie l'identifiant Messenger (`recipient_id`), enregistré sur le contact : le commentateur reste un seul prospect, et une fiche Messenger déjà créée est fusionnée. WhatsApp : connecteur simulé seulement, réception par `app.scripts.simulate_whatsapp`.
 
 Statistiques [RS-8] : cron quotidien (`core/statistics.py`), connecteur `post_statistics` (insights `post_total_media_view_unique`, `post_media_view`, `post_clicks`, avec `read_insights` ; réactions, commentaires et partages par les champs de la publication). `GET /api/v1/social/statistics` calcule le top 3 et le flop 3 de la semaine.
 

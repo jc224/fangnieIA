@@ -10,6 +10,7 @@ from app.agents import orchestrator, social
 from app.config import get_settings
 from app.core import (
     approvals,
+    followup_sending,
     publication,
     social_content,
     statistics,
@@ -42,9 +43,7 @@ async def process_interaction_task(
 
 async def notify_escalation_task(ctx: dict[str, Any], tenant_id: UUID) -> None:
     link = f"{get_settings().app_base_url}/reseaux"
-    await notify_owners(
-        tenant_id, f"Fangnie : un message Facebook attend votre intervention. {link}"
-    )
+    await notify_owners(tenant_id, f"Fangnie : un message reçu attend votre intervention. {link}")
 
 
 async def execute_approval_task(ctx: dict[str, Any], tenant_id: UUID, approval_id: UUID) -> None:
@@ -81,6 +80,10 @@ async def notify_publication_failure_task(
         tenant_id,
         f"Fangnie : une publication a échoué. Vérifiez le réseau avant de la renvoyer : {link}",
     )
+
+
+async def prepare_follow_ups_task(ctx: dict[str, Any]) -> None:
+    await followup_sending.prepare_due()
 
 
 async def collect_statistics_task(ctx: dict[str, Any]) -> None:
@@ -136,6 +139,7 @@ class WorkerSettings:
         cron(purge_expired_conversations_task, hour=3, minute=30),
         cron(sweep_approvals_task, minute=0),
         cron(publish_due_posts_task, minute=set(range(0, 60, 5))),
+        cron(prepare_follow_ups_task, minute=set(range(0, 60, 5))),
         # Sunday 18:00 in Conakry, which is UTC.
         cron(plan_weeks_task, weekday="sun", hour=18, minute=0),
     ]

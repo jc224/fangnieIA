@@ -147,7 +147,7 @@ class SocialPostOut(BaseModel):
 
 class SocialInteractionOut(BaseModel):
     id: UUID
-    kind: Literal["comment", "message"]
+    kind: Literal["comment", "message", "whatsapp"]
     author_name: str | None
     text: str
     received_at: datetime
