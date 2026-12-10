@@ -8,24 +8,22 @@ from uuid import UUID
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import inbound
+from app.core import inbound, payments
 from app.core.queue import enqueue
 from app.db import platform_session
-from app.models import SocialAccount, WebhookEvent
+from app.models import Payment, SocialAccount, WebhookEvent
 
 PAYLOAD_RETENTION = timedelta(days=7)
 
 
-async def _store_meta_entry(kind: str, entry: Any) -> UUID | None:
+async def _store(source: str, key: str, payload: dict[str, Any]) -> UUID | None:
     """Return the id to process, or None for a delivery already processed."""
-    payload = {"object": kind, "entry": entry}
-    canonical = json.dumps(payload, sort_keys=True)
-    key = f"meta:{hashlib.sha256(canonical.encode()).hexdigest()}"
     async with platform_session() as session:
         await session.execute(
             insert(WebhookEvent)
-            .values(source="meta", idempotency_key=key, payload=payload)
+            .values(source=source, idempotency_key=key, payload=payload)
             .on_conflict_do_nothing(index_elements=["idempotency_key"])
         )
         event_id: UUID | None = await session.scalar(
@@ -36,17 +34,58 @@ async def _store_meta_entry(kind: str, entry: Any) -> UUID | None:
     return event_id
 
 
+async def _receive(source: str, key: str, payload: dict[str, Any]) -> None:
+    event_id = await _store(source, f"{source}:{key}", payload)
+    # Queued again if a previous delivery was stored but not processed.
+    if event_id is not None:
+        await enqueue("process_webhook_task", event_id)
+
+
 async def receive_meta_entries(kind: str, entries: list[Any]) -> None:
     """One row per entry: a single delivery can mix the pages of several tenants."""
     for entry in entries:
-        event_id = await _store_meta_entry(kind, entry)
-        # Queued again if a previous delivery was stored but not processed.
-        if event_id is not None:
-            await enqueue("process_webhook_task", event_id)
+        payload = {"object": kind, "entry": entry}
+        canonical = json.dumps(payload, sort_keys=True)
+        await _receive("meta", hashlib.sha256(canonical.encode()).hexdigest(), payload)
+
+
+async def receive_djomy_event(event_id: str, event: dict[str, Any]) -> None:
+    await _receive("djomy", event_id, event)
+
+
+async def _process_meta(
+    session: AsyncSession, event: WebhookEvent, payload: dict[str, Any]
+) -> None:
+    """Give the event to the tenant owning the page and read what people wrote."""
+    entry = payload["entry"]
+    page_id = entry.get("id") if isinstance(entry, dict) else None
+    event.tenant_id = await session.scalar(
+        select(SocialAccount.tenant_id).where(
+            SocialAccount.platform == "facebook", SocialAccount.external_id == str(page_id)
+        )
+    )
+    if event.tenant_id:
+        # Before marking the event: a failure here leaves it to be processed again.
+        await inbound.ingest(event.tenant_id, str(page_id), entry)
+    event.error = None if event.tenant_id else "unknown_account"
+
+
+async def _process_djomy(
+    session: AsyncSession, event: WebhookEvent, payload: dict[str, Any]
+) -> None:
+    """The notification only says which link to check with Djomy: it proves nothing."""
+    reference = str(payload.get("paymentLinkReference"))
+    query = select(Payment.tenant_id, Payment.id).where(Payment.provider_ref == reference)
+    found = (await session.execute(query)).one_or_none()
+    if found is None:
+        event.error = "unknown_payment"
+        return
+    event.tenant_id = found.tenant_id
+    if payload.get("eventType") == "payment.success":
+        await payments.confirm(found.tenant_id, found.id)
 
 
 async def process_webhook_event(event_id: UUID) -> None:
-    """Give the event to the tenant owning the page and read what people wrote."""
     async with platform_session() as session:
         event = await session.scalar(
             select(WebhookEvent)
@@ -55,18 +94,9 @@ async def process_webhook_event(event_id: UUID) -> None:
         )
         if event is None or event.payload is None:
             return
-        entry = event.payload["entry"]
-        page_id = entry.get("id") if isinstance(entry, dict) else None
-        event.tenant_id = await session.scalar(
-            select(SocialAccount.tenant_id).where(
-                SocialAccount.platform == "facebook", SocialAccount.external_id == str(page_id)
-            )
-        )
-        if event.tenant_id:
-            # Before marking the event: a failure here leaves it to be processed again.
-            await inbound.ingest(event.tenant_id, str(page_id), entry)
+        process = _process_djomy if event.source == "djomy" else _process_meta
+        await process(session, event, event.payload)
         event.processed_at = func.now()
-        event.error = None if event.tenant_id else "unknown_account"
 
 
 async def purge_webhook_payloads() -> None:

@@ -103,11 +103,13 @@
       "send_private_reply": "Invitation en privé",
       "send_follow_up": "Relance",
       "send_quote": "Envoi de devis",
-      "create_payment_link": "Lien de paiement"
+      "create_payment_link": "Lien de paiement",
+      "send_receipt": "Reçu de paiement"
     },
     "agents": {
       "sales": "Agent Vente",
-      "social": "Agent Réseaux sociaux"
+      "social": "Agent Réseaux sociaux",
+      "billing": "Abonnement"
     },
     "received": "Message reçu :",
     "quote": "Voir le devis (PDF)"
@@ -464,7 +466,77 @@
       "pending_approval": "à valider",
       "sent": "envoyé",
       "cancelled": "annulé",
-      "failed": "non envoyé"
+      "failed": "non envoyé",
+      "accepted": "acompte payé",
+      "paid": "payé"
+    },
+    "payment": {
+      "askDeposit": "Demander l'acompte",
+      "askTotal": "Demander le paiement total",
+      "askBalance": "Demander le solde",
+      "requested": "Le lien attend votre validation.",
+      "link": "lien de paiement",
+      "status": {
+        "pending": "en attente",
+        "paid": "payé",
+        "failed": "non abouti"
+      }
+    }
+  },
+  "subscription": {
+    "offer": "Offre",
+    "perMonth": "/ mois",
+    "custom": "Sur mesure",
+    "nextInvoice": "Prochaine facture le",
+    "pay": "Payer",
+    "payMonth": "Payer le mois de",
+    "upToDate": "Aucune facture à payer.",
+    "creating": "Création du lien de paiement par Djomy",
+    "waiting": "En attente de la confirmation de Djomy",
+    "open": "Ouvrir la page de paiement",
+    "loading": "Chargement de l'abonnement...",
+    "invoices": "Factures",
+    "noInvoice": "Aucune facture pour l'instant.",
+    "number": "Numéro",
+    "month": "Mois",
+    "method": "Moyen",
+    "amount": "Montant",
+    "state": "État",
+    "status": {
+      "due": "à payer",
+      "paid": "payée",
+      "overdue": "en retard"
+    },
+    "methods": {
+      "orange_money": "Orange Money",
+      "mtn_momo": "MTN MoMo",
+      "paycard": "PayCard"
+    },
+    "plans": {
+      "discovery": {
+        "name": "Découverte",
+        "features": ["Agents Support et Rendez-vous", "200 messages"]
+      },
+      "essential": {
+        "name": "Essentiel",
+        "features": [
+          "Support, Rendez-vous, Vente simple",
+          "1 000 messages, 2 utilisateurs"
+        ]
+      },
+      "pro": {
+        "name": "Pro",
+        "features": [
+          "Tous les agents : Vente, Rendez-vous, Cahier des charges, Support, Suivi, Réseaux sociaux",
+          "Assistant vocal français et soussou",
+          "Validation humaine des actions sensibles",
+          "Tableau de bord et rapports hebdomadaires"
+        ]
+      },
+      "business": {
+        "name": "Business",
+        "features": ["Volumes étendus, intégrations CRM, accompagnement"]
+      }
     }
   }
 }

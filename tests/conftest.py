@@ -44,6 +44,10 @@ os.environ["META_WEBHOOK_VERIFY_TOKEN"] = "test-verify-token"
 os.environ["TIKTOK_CLIENT_KEY"] = "test-client-key"
 os.environ["TIKTOK_CLIENT_SECRET"] = "test-client-secret"
 os.environ["META_LOGIN_CONFIG_ID"] = "test-config-id"
+os.environ["DJOMY_API_KEY"] = "test-djomy-id"
+os.environ["DJOMY_SECRET"] = "test-djomy-secret"
+os.environ["DJOMY_BASE_URL"] = "https://sandbox-api.djomy.africa"
+os.environ["SUBSCRIPTION_SUSPENSION"] = "false"
 os.environ["DATA_DIR"] = tempfile.mkdtemp(prefix="fangni-test-")
 get_settings.cache_clear()
 

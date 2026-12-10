@@ -170,7 +170,7 @@ async def test_action_without_executor_is_never_simulated_for_real(
     variable: str,
     value: str,
 ) -> None:
-    approval_id = await request_quote(tenants[0], "create_payment_link")
+    approval_id = await request_quote(tenants[0], "grant_discount")
     async with tenant_session(tenants[0]) as db:
         await db.execute(update(ApprovalRequest).values(status="approved"))
     monkeypatch.setenv(variable, value)

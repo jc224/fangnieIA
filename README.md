@@ -220,6 +220,19 @@ WeasyPrint a besoin de bibliotheques systeme (Pango). Sans elles, l'application 
 - API : `GET/POST /api/v1/catalog/products`, `PUT /api/v1/catalog/products/{id}`, `POST /api/v1/catalog/import` (fichier brut), `GET/PUT /api/v1/catalog/quote-settings`, `GET/POST /api/v1/quotes`, `GET /api/v1/quotes/{id}/pdf`.
 - Limites : le controle des montants ne verifie pas qu'un prix du catalogue est attribue au bon produit, et ne lit pas les montants ecrits en toutes lettres ; pas de taxe ni de remise ; envoi sur Messenger non essaye sur une vraie page ; les devis et le nom du client qu'ils portent ne sont pas effaces par la purge de conservation (a trancher).
 
+## Etape 2.4 : paiement Djomy
+
+Mise en route, API et worker arretes : `uv run alembic upgrade head` (migration `0012`), puis redemarrer l'API et le worker (reconstruire l'image si l'on utilise Docker). Aucune dependance nouvelle. Variables : `DJOMY_API_KEY` (clientId), `DJOMY_SECRET` (clientSecret), `DJOMY_BASE_URL`, `SUBSCRIPTION_SUSPENSION` (`false` par defaut).
+
+- Connecteur (`app/connectors/djomy.py`) : ecrit d'apres la documentation officielle v1.0 (`https://developers.djomy.africa/documentation/openapi-partner.json`, lue le 10 decembre 2026) : liens de paiement `/v1/links`, jeton `/v1/auth`, en-tete `X-API-KEY`, signature `X-Webhook-Signature`. **Jamais essaye contre Djomy** : compte marchand pas encore ouvert. A verifier avec la sandbox (`TODO(djomy-doc)`) : l'adresse de production et le contenu exactement signe.
+- Devis (`app/core/payments.py`) : sur la fiche prospect, « Demander l'acompte » ou « Demander le paiement total » (puis « Demander le solde ») cree une demande `create_payment_link`. Le lien n'est cree et envoye qu'apres validation. Le montant vient du devis. Un seul lien ouvert par devis ; il expire apres 7 jours au plus.
+- Confirmation : `POST /webhooks/djomy` verifie la signature, enregistre l'evenement (une fois par `eventId`) et repond ; le worker interroge ensuite Djomy et ne marque « paye » que si Djomy confirme un montant suffisant en GNF. Une verification toutes les 5 minutes rattrape les notifications perdues.
+- Apres paiement : devis « acompte paye » ou « paye », prospect « gagne », relances annulees, et un recu propose dans Validations (`send_receipt`) : il ne part qu'apres validation, et seulement dans les 24 h suivant le dernier message du prospect.
+- Abonnement (`app/core/billing.py`, ecran `/abonnement`, reserve au gerant) : facture du mois pour les offres Essentiel (150 000 GNF) et Pro (350 000 GNF), creee chaque jour a 6 h ou a l'ouverture de l'ecran. « Payer » vaut validation du lien. Impayee apres 7 jours : « en retard » ; les agents ne s'arretent que si `SUBSCRIPTION_SUSPENSION=true`.
+- Essai en mode `fake` : definir `DJOMY_SECRET`, valider un devis puis le lien, puis `uv run python -m app.scripts.simulate_djomy_payment FAKE-xxxx orange_money` (la reference est la fin de l'adresse du lien).
+- API : `POST /api/v1/quotes/{id}/payment-link`, `GET /api/v1/payments`, `GET /api/v1/subscription`, `POST /api/v1/subscription/invoices/{id}/pay`.
+- Limites : en mode `live` sans identifiants Djomy, la demande validee echoue (aucun lien factice n'est envoye) ; **un seul compte marchand pour toute la plateforme**, donc l'argent des devis des clients arrive sur le compte de Fangnie (a trancher avant tout client reel) ; ni remboursement ni annulation de lien ; pas de facture PDF.
+
 ## Etape 1.3 : TikTok et videos (avec connecteur simule)
 
 Mise en route : `uv run alembic upgrade head` (migration `0008`) **avant** de redemarrer l'API puis le worker. Variables facultatives : `VIDEO_MAX_MB` (100 par defaut, 1024 au plus) et `TIKTOK_AUDITED` (`false` ; a passer a `true` seulement apres l'audit TikTok). Aucune dependance nouvelle.

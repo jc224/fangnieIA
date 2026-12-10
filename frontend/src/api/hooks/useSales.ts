@@ -7,9 +7,13 @@ export type Product = components["schemas"]["ProductOut"];
 export type ProductValues = components["schemas"]["ProductIn"];
 export type QuoteSettings = components["schemas"]["QuoteSettings"];
 export type QuoteRequest = components["schemas"]["QuoteRequest"];
+export type Quote = components["schemas"]["QuoteOut"];
+export type PaymentPart = components["schemas"]["PaymentLinkRequest"]["part"];
 
 const PRODUCTS = ["catalog", "products"];
 const SETTINGS = ["catalog", "settings"];
+// A payment is confirmed by Djomy while the screen is open.
+const PAYMENT_REFRESH_MS = 15_000;
 
 export function useProducts() {
   return useQuery({
@@ -84,6 +88,7 @@ export function useSaveQuoteSettings() {
 export function useQuotes() {
   return useQuery({
     queryKey: ["quotes"],
+    refetchInterval: PAYMENT_REFRESH_MS,
     queryFn: async () => {
       const { data, error } = await api.GET("/api/v1/quotes");
       if (!data) throw failure(error);
@@ -105,5 +110,32 @@ export function useCreateQuote() {
         queryClient.invalidateQueries({ queryKey: ["quotes"] }),
         queryClient.invalidateQueries({ queryKey: ["approvals"] }),
       ]),
+  });
+}
+
+export function usePayments() {
+  return useQuery({
+    queryKey: ["payments"],
+    refetchInterval: PAYMENT_REFRESH_MS,
+    queryFn: async () => {
+      const { data, error } = await api.GET("/api/v1/payments");
+      if (!data) throw failure(error);
+      return data;
+    },
+  });
+}
+
+export function useRequestPayment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, part }: { id: string; part: PaymentPart }) => {
+      const { data, error } = await api.POST(
+        "/api/v1/quotes/{quote_id}/payment-link",
+        { params: { path: { quote_id: id } }, body: { part } },
+      );
+      if (!data) throw failure(error);
+      return data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["approvals"] }),
   });
 }

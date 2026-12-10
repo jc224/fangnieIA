@@ -14,12 +14,14 @@ import { Sales } from "./pages/Sales/Sales";
 import { Settings } from "./pages/Social/Settings";
 import { Social } from "./pages/Social/Social";
 import { TikTokVideo } from "./pages/Social/TikTokVideo";
+import { Subscription } from "./pages/Subscription/Subscription";
 
 const PAGES: Partial<Record<PageKey, ReactNode>> = {
   home: <Home />,
   social: <Social />,
   sales: <Sales />,
   approvals: <Approvals />,
+  subscription: <Subscription />,
   admin: <Costs />,
 };
 

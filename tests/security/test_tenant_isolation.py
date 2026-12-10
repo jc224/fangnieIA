@@ -14,9 +14,11 @@ from app.models import (
     Contact,
     Event,
     FollowUp,
+    Invoice,
     Lead,
     LlmCall,
     MediaAsset,
+    Payment,
     PostMetric,
     Product,
     Quote,
@@ -99,6 +101,13 @@ def build_rows(tenant_id: UUID) -> list[Base]:
         valid_until=date(2026, 12, 24),
         pdf_path="devis",
     )
+    invoice = Invoice(
+        id=uuid4(),
+        tenant_id=tenant_id,
+        number="F-2026-12",
+        period_start=date(2026, 12, 1),
+        amount_gnf=1,
+    )
     return [
         run,
         ApprovalRequest(
@@ -130,6 +139,13 @@ def build_rows(tenant_id: UUID) -> list[Base]:
             unit_price_gnf=1,
             line_total_gnf=1,
             price_is_minimum=False,
+        ),
+        invoice,
+        Payment(
+            tenant_id=tenant_id,
+            quote_id=quote.id,
+            amount_gnf=1,
+            expires_at=datetime(2026, 12, 20, tzinfo=UTC),
         ),
         FollowUp(
             tenant_id=tenant_id,

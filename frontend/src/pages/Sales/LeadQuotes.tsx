@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from "react";
 import {
   useCreateQuote,
+  usePayments,
   useProducts,
   useQuotes,
+  useRequestPayment,
+  type Quote,
 } from "../../api/hooks/useSales";
 import fr from "../../i18n/fr.json";
 import { formatDate, formatGnf } from "./labels";
@@ -80,6 +83,59 @@ function QuoteForm({ leadId }: { leadId: string }) {
   );
 }
 
+function QuotePayments({ quote }: { quote: Quote }) {
+  const payments = usePayments();
+  const request = useRequestPayment();
+  const own = (payments.data ?? []).filter((one) => one.quote_id === quote.id);
+  const paid = own.some((one) => one.status === "paid");
+  const payable = quote.status === "sent" || quote.status === "accepted";
+  const ask = (part: "deposit" | "total") =>
+    request.mutate({ id: quote.id, part });
+
+  return (
+    <>
+      {own.map((payment) => (
+        <div key={payment.id} className="mut">
+          {formatGnf(payment.amount_gnf)} :{" "}
+          {labels.payment.status[payment.status]}
+          {payment.status === "pending" && payment.payment_url && (
+            <>
+              {" · "}
+              <a href={payment.payment_url} target="_blank" rel="noreferrer">
+                {labels.payment.link}
+              </a>
+            </>
+          )}
+        </div>
+      ))}
+      {payable && (
+        <div className="row">
+          {!paid && quote.deposit_gnf > 0 && (
+            <button
+              type="button"
+              className="sm"
+              disabled={request.isPending}
+              onClick={() => ask("deposit")}
+            >
+              {labels.payment.askDeposit}
+            </button>
+          )}
+          <button
+            type="button"
+            className="sm"
+            disabled={request.isPending}
+            onClick={() => ask("total")}
+          >
+            {paid ? labels.payment.askBalance : labels.payment.askTotal}
+          </button>
+        </div>
+      )}
+      {request.isSuccess && <p className="note">{labels.payment.requested}</p>}
+      {request.isError && <p className="error">{request.error.message}</p>}
+    </>
+  );
+}
+
 export function LeadQuotes({ leadId }: { leadId: string }) {
   const quotes = useQuotes();
   const own = (quotes.data ?? []).filter((quote) => quote.lead_id === leadId);
@@ -95,6 +151,7 @@ export function LeadQuotes({ leadId }: { leadId: string }) {
             </a>{" "}
             · {formatGnf(quote.total_gnf)} · {labels.validUntil}{" "}
             {formatDate(quote.valid_until)} : {labels.status[quote.status]}
+            <QuotePayments quote={quote} />
           </li>
         ))}
       </ul>

@@ -212,3 +212,26 @@ class QuoteNotFound(AppError):
 class PdfUnavailable(AppError):
     status_code = 503
     detail = "La création de PDF n'est pas disponible sur ce serveur."
+
+
+class PaymentProviderFailed(AppError):
+    status_code = 502
+    detail = "La demande à Djomy a échoué."
+
+
+class PaymentNotAllowed(AppError):
+    status_code = 409
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+class InvoiceNotFound(AppError):
+    status_code = 404
+    detail = "Facture introuvable."
+
+
+class SubscriptionSuspended(AppError):
+    status_code = 402
+    detail = "Abonnement impayé : les agents sont suspendus jusqu'au paiement."

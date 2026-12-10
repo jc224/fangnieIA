@@ -10,8 +10,13 @@ import anthropic
 from anthropic.types import Message, MessageParam, ToolParam
 
 from app.config import get_settings
-from app.core import costs, events
-from app.core.errors import BudgetExceeded, LlmRefused, LlmUnavailable
+from app.core import billing, costs, events
+from app.core.errors import (
+    BudgetExceeded,
+    LlmRefused,
+    LlmUnavailable,
+    SubscriptionSuspended,
+)
 from app.core.queue import enqueue
 from app.db import tenant_session
 from app.models import LlmCall
@@ -118,6 +123,8 @@ async def create_message(
     agent_run_id: UUID | None = None,
 ) -> Message:
     """One reply of the model. `system` and `tools` must be frozen to benefit from the cache."""
+    if get_settings().subscription_suspension and await billing.is_suspended(tenant_id):
+        raise SubscriptionSuspended
     level = await costs.budget_level(tenant_id)
     if level is costs.Level.BLOCKED:
         raise BudgetExceeded

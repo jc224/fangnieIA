@@ -10,7 +10,9 @@ from app.agents import orchestrator, social
 from app.config import get_settings
 from app.core import (
     approvals,
+    billing,
     followup_sending,
+    payments,
     publication,
     quote_sending,  # noqa: F401  registers the executor of the quotes
     social_content,
@@ -91,6 +93,14 @@ async def collect_statistics_task(ctx: dict[str, Any]) -> None:
     await statistics.collect()
 
 
+async def reconcile_payments_task(ctx: dict[str, Any]) -> None:
+    await payments.reconcile()
+
+
+async def bill_subscriptions_task(ctx: dict[str, Any]) -> None:
+    await billing.run_daily()
+
+
 async def sweep_approvals_task(ctx: dict[str, Any]) -> None:
     await approvals.sweep()
 
@@ -138,7 +148,9 @@ class WorkerSettings:
         cron(collect_statistics_task, hour=2, minute=0),
         cron(purge_webhook_payloads_task, hour=3, minute=0),
         cron(purge_expired_conversations_task, hour=3, minute=30),
+        cron(bill_subscriptions_task, hour=6, minute=0),
         cron(sweep_approvals_task, minute=0),
+        cron(reconcile_payments_task, minute=set(range(0, 60, 5))),
         cron(publish_due_posts_task, minute=set(range(0, 60, 5))),
         cron(prepare_follow_ups_task, minute=set(range(0, 60, 5))),
         # Sunday 18:00 in Conakry, which is UTC.

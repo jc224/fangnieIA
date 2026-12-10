@@ -9,7 +9,7 @@ from app.models.ops import (
     UsageCost,
     WebhookEvent,
 )
-from app.models.sales import Product, Quote, QuoteLine
+from app.models.sales import Invoice, Payment, Product, Quote, QuoteLine
 from app.models.social import (
     MediaAsset,
     PostMetric,
@@ -27,11 +27,13 @@ __all__ = [
     "Contact",
     "Event",
     "FollowUp",
+    "Invoice",
     "Lead",
     "LlmCall",
     "LoginCode",
     "MediaAsset",
     "Membership",
+    "Payment",
     "PostMetric",
     "Product",
     "Quote",

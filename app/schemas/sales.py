@@ -64,7 +64,7 @@ class QuoteOut(BaseModel):
     id: UUID
     lead_id: UUID | None
     number: str
-    status: Literal["pending_approval", "sent", "cancelled", "failed"]
+    status: Literal["pending_approval", "sent", "cancelled", "failed", "accepted", "paid"]
     total_gnf: int
     deposit_gnf: int
     valid_until: date

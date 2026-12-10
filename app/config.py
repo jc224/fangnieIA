@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     # Until TikTok has audited the application, only private publications are accepted.
     tiktok_audited: bool = False
     video_max_mb: int = Field(default=100, ge=1, le=1024)
+    # Merchant account at Djomy: client identifier, client secret and API address.
+    djomy_api_key: str = ""
+    djomy_secret: str = ""
+    djomy_base_url: str = ""
+    # When on, the agents stop while an invoice is more than 7 days unpaid.
+    subscription_suspension: bool = False
     sentry_dsn: str = ""
     conversation_retention_months: int = Field(default=24, ge=1)
     data_dir: str = "data"

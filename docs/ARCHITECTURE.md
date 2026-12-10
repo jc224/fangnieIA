@@ -178,16 +178,16 @@ Conventions : clé `id uuid default gen_random_uuid()`, `created_at timestamptz 
 | `follow_up` | lead_id, interaction_id (message répondu : canal et fenêtre de 24 h), step (`d1`, `d3`, `d7`), due_at, status (`planned`, `pending_approval`, `sent`, `cancelled`, `failed`), approval_id null ; une seule ouverte par prospect et par étape |
 | `task` | title, due_at, done_at, lead_id null, created_by (`agent`, `user`) |
 | `product` | name (unique par tenant), description, unit, unit_price_gnf, price_is_minimum, active ; seule source des prix |
-| `quote` | lead_id null (conservé si le prospect est effacé), number (unique par tenant, ex. `D-2026-0001`), status (`pending_approval`, `sent`, `cancelled`, `failed` ; puis `accepted`, `paid`), customer_name, total_gnf, deposit_gnf, valid_until, pdf_path |
+| `quote` | lead_id null (conservé si le prospect est effacé), number (unique par tenant, ex. `D-2026-0001`), status (`pending_approval`, `sent`, `cancelled`, `failed` ; puis `accepted` après un acompte, `paid`), customer_name, total_gnf, deposit_gnf, valid_until, pdf_path |
 | `quote_line` | quote_id, position, label, unit, quantity, unit_price_gnf, line_total_gnf, price_is_minimum (copie du catalogue à la date du devis) |
-| `payment` | quote_id null, invoice_id null, provider (`djomy`), provider_ref unique, method (`orange_money`, `mtn_momo`, `paycard`), amount_gnf, status (`pending`, `paid`, `failed`), payment_url, paid_at, raw jsonb |
-| `invoice` | number, period_start, amount_gnf, status (`due`, `paid`, `overdue`) — abonnement Fangnie du tenant |
+| `payment` | quote_id ou invoice_id (un seul des deux), provider_ref unique null (référence du lien Djomy), method null (`orange_money`, `mtn_momo`, `paycard`), amount_gnf, currency, status (`pending`, `paid`, `failed`), payment_url, expires_at, paid_at, raw jsonb (confirmation de Djomy, sans le compte du payeur) |
+| `invoice` | number, period_start (une par mois), amount_gnf, currency, status (`due`, `paid`, `overdue`) — abonnement Fangnie du tenant |
 
 ### Opérations, validation et coûts
 
 | Table | Colonnes principales |
 |---|---|
-| `approval_request` | agent, action_type (`publish_facebook`, `publish_tiktok`, `reply_comment`, `reply_message`, `hide_comment`, `send_private_reply`, `send_follow_up`, `send_quote`, `create_payment_link`, …), target_label, params jsonb, draft text, final text null, status (`pending`, `approved`, `rejected`, `expired`, `executed`, `failed`), expires_at (défaut +24 h), decided_by, decided_at, executed_at, error |
+| `approval_request` | agent, action_type (`publish_facebook`, `publish_tiktok`, `reply_comment`, `reply_message`, `hide_comment`, `send_private_reply`, `send_follow_up`, `send_quote`, `create_payment_link`, `send_receipt`, …), target_label, params jsonb, draft text, final text null, status (`pending`, `approved`, `rejected`, `expired`, `executed`, `failed`), expires_at (défaut +24 h), decided_by, decided_at, executed_at, error |
 | `event` | id bigserial, type (`message.received`, `post.published`, `approval.decided`, `lead.created`, `payment.paid`, …), entity_type, entity_id, payload jsonb, created_at — **append-only** (pas d'UPDATE/DELETE accordé à `fangni_app`) |
 | `agent_run` | agent, conversation_id null, trigger, status, tool_calls_count, started_at, ended_at, error |
 | `tool_call` | agent_run_id, name, args jsonb, result jsonb, risk (`read`, `write`, `sensitive`), duration_ms, error |
@@ -244,7 +244,11 @@ TikTok [RS-4, RS-5] : `POST /social/videos` (type, taille et durée vérifiés p
 
 ### 5.4 Paiement Djomy
 
-`create_payment_link` (après validation) → `payment` `pending` → webhook Djomy → vérification de signature **et** rappel de l'API de statut → `paid` → `quote.status = paid`, `event`, reçu au client. Jamais de `paid` sans confirmation serveur.
+Documentation officielle : `https://developers.djomy.africa/documentation/openapi-partner.json` (v1.0, lue le 10 décembre 2026). Seuls les liens de paiement sont utilisés.
+
+Demande `create_payment_link` (montant tiré du devis ou de la facture) → validation → `payment` `pending`, `POST /v1/links`, lien envoyé en privé (`core/payments.py`). Webhook `/webhooks/djomy` : signature `X-Webhook-Signature: v1:<HMAC-SHA256>` → `webhook_event` (clé `eventId`) → 200 → worker → `GET /v1/links/{reference}` → `paid` seulement si Djomy rapporte un paiement `SUCCESS` en GNF d'un montant suffisant → `quote.status` `accepted` ou `paid`, `event`, demande `send_receipt`. Cron toutes les 5 minutes : même vérification pour les paiements en attente, puis `failed` pour les liens expirés. Le rôle `fangni_platform` ne lit de `payment` que `id`, `tenant_id` et `provider_ref`.
+
+Abonnement (`core/billing.py`) : le clic du gérant sur « Payer » approuve la demande de lien. Facture impayée après 7 jours : `overdue`, et appels au modèle refusés seulement si `SUBSCRIPTION_SUSPENSION=true`.
 
 ## 6. Couche LLM (`app/core/llm.py`)
 
@@ -301,6 +305,7 @@ TIKTOK_CLIENT_SECRET=
 DJOMY_API_KEY=
 DJOMY_SECRET=
 DJOMY_BASE_URL=
+SUBSCRIPTION_SUSPENSION=false
 SENTRY_DSN=
 TIKTOK_AUDITED=false            # true après l'audit TikTok
 VIDEO_MAX_MB=100                # taille maximale d'une vidéo importée

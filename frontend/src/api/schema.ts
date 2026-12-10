@@ -595,6 +595,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Payments */
+        get: operations["list_payments_api_v1_payments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotes/{quote_id}/payment-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Payment Link
+         * @description Ask for the validation of a link; nothing is created or sent here.
+         */
+        post: operations["request_payment_link_api_v1_quotes__quote_id__payment_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Subscription */
+        get: operations["read_subscription_api_v1_subscription_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscription/invoices/{invoice_id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay Invoice */
+        post: operations["pay_invoice_api_v1_subscription_invoices__invoice_id__pay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -794,6 +865,42 @@ export interface components {
             /** Imported */
             imported: number;
         };
+        /** InvoiceOut */
+        InvoiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Amount Gnf */
+            amount_gnf: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "due" | "paid" | "overdue";
+            /** Method */
+            method: ("orange_money" | "mtn_momo" | "paycard") | null;
+            /** Payment Url */
+            payment_url: string | null;
+            /** Creating Link */
+            creating_link: boolean;
+        };
+        /** InvoicePayment */
+        InvoicePayment: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "orange_money" | "mtn_momo" | "paycard";
+        };
         /** LeadOut */
         LeadOut: {
             /**
@@ -867,6 +974,48 @@ export interface components {
             role: "owner" | "member";
             /** Csrf Token */
             csrf_token: string;
+        };
+        /**
+         * PaymentLinkRequest
+         * @description No amount here: it always comes from the quote.
+         */
+        PaymentLinkRequest: {
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "deposit" | "total";
+        };
+        /** PaymentOut */
+        PaymentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Quote Id */
+            quote_id: string | null;
+            /** Amount Gnf */
+            amount_gnf: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "paid" | "failed";
+            /** Method */
+            method: ("orange_money" | "mtn_momo" | "paycard") | null;
+            /** Payment Url */
+            payment_url: string | null;
+            /** Paid At */
+            paid_at: string | null;
+        };
+        /** PaymentRequested */
+        PaymentRequested: {
+            /**
+             * Approval Id
+             * Format: uuid
+             */
+            approval_id: string;
         };
         /** PostStatisticsOut */
         PostStatisticsOut: {
@@ -985,7 +1134,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "pending_approval" | "sent" | "cancelled" | "failed";
+            status: "pending_approval" | "sent" | "cancelled" | "failed" | "accepted" | "paid";
             /** Total Gnf */
             total_gnf: number;
             /** Deposit Gnf */
@@ -1170,6 +1319,23 @@ export interface components {
         Submission: {
             /** Account Id */
             account_id?: string | null;
+        };
+        /** SubscriptionOut */
+        SubscriptionOut: {
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "discovery" | "essential" | "pro" | "business";
+            /** Price Gnf */
+            price_gnf: number | null;
+            /**
+             * Next Invoice On
+             * Format: date
+             */
+            next_invoice_on: string;
+            /** Invoices */
+            invoices: components["schemas"]["InvoiceOut"][];
         };
         /** TenantCost */
         TenantCost: {
@@ -2369,6 +2535,116 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_payments_api_v1_payments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"][];
+                };
+            };
+        };
+    };
+    request_payment_link_api_v1_quotes__quote_id__payment_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRequested"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_subscription_api_v1_subscription_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
+                };
+            };
+        };
+    };
+    pay_invoice_api_v1_subscription_invoices__invoice_id__pay_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoicePayment"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
+                };
             };
             /** @description Validation Error */
             422: {

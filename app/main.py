@@ -3,8 +3,19 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api.v1 import admin, approvals, auth, catalog, health, leads, quotes, social, tiktok
-from app.api.webhooks import meta
+from app.api.v1 import (
+    admin,
+    approvals,
+    auth,
+    catalog,
+    health,
+    leads,
+    payments,
+    quotes,
+    social,
+    tiktok,
+)
+from app.api.webhooks import djomy, meta
 from app.core.errors import AppError
 
 
@@ -26,6 +37,8 @@ def create_app() -> FastAPI:
     app.include_router(leads.router, prefix="/api/v1", tags=["leads"])
     app.include_router(catalog.router, prefix="/api/v1", tags=["catalog"])
     app.include_router(quotes.router, prefix="/api/v1", tags=["quotes"])
+    app.include_router(payments.router, prefix="/api/v1", tags=["payments"])
+    app.include_router(djomy.router, include_in_schema=False)
     app.include_router(meta.router, include_in_schema=False)
     return app
 
