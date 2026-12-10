@@ -9,13 +9,16 @@ from alembic.config import Config
 from cryptography.fernet import Fernet
 from httpx import ASGITransport, AsyncClient
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.core import security
 from app.core.security import get_redis
 from app.db import get_engine, global_session
 from app.deps import CSRF_HEADER, SESSION_COOKIE
 from app.main import create_app
 from app.models import AppUser, Membership, Tenant
+
+# Nothing is read from the local .env: it may be in live mode with real accounts.
+Settings.model_config["env_file"] = None
 
 TEST_DATABASES = {
     "DATABASE_URL": "postgresql+asyncpg://fangni_app:change_me@localhost:5433/fangni_test",

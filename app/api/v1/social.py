@@ -7,7 +7,7 @@ from fastapi.responses import RedirectResponse
 
 from app.agents import social as agent
 from app.config import get_settings
-from app.core import media, publication, social, social_content
+from app.core import inbound, media, publication, social, social_content
 from app.core.claims import find_claims
 from app.core.errors import AppError, InvalidPhoto, SocialAccountTaken
 from app.core.social import Platform
@@ -18,6 +18,7 @@ from app.schemas.social import (
     BusinessProfile,
     DraftRequest,
     SocialAccountOut,
+    SocialInteractionOut,
     SocialPostOut,
     Submission,
 )
@@ -46,6 +47,17 @@ async def _present(tenant_id: UUID, *posts: SocialPost) -> list[SocialPostOut]:
 async def list_social_accounts(user: Authenticated) -> list[SocialAccountOut]:
     accounts = await social.list_accounts(user.identity.tenant_id)
     return [SocialAccountOut.from_model(account) for account in accounts]
+
+
+@router.get("/interactions")
+async def list_social_interactions(user: Authenticated) -> list[SocialInteractionOut]:
+    """Comments and messages received on the pages, the latest first."""
+    tenant_id = user.identity.tenant_id
+    profile = await social_content.get_profile(tenant_id)
+    return [
+        SocialInteractionOut.from_model(item, find_claims(profile, item.reply_draft or ""))
+        for item in await inbound.list_interactions(tenant_id)
+    ]
 
 
 @router.get("/profile")

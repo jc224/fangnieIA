@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter
 
-from app.core import approvals, social_content
+from app.core import approvals, inbound, replies, social_content
 from app.core.claims import find_claims
 from app.deps import Authenticated
 from app.models import ApprovalRequest
@@ -12,14 +12,23 @@ from app.schemas.approvals import Approval, ApprovalDecision, ApprovalEdit, curr
 router = APIRouter(prefix="/approvals")
 
 
+def _is_checked(request: ApprovalRequest) -> bool:
+    """Texts that will be sent are compared with the business profile."""
+    sent = (replies.REPLY_COMMENT, replies.REPLY_MESSAGE)
+    return request.action_type.startswith("publish_") or request.action_type in sent
+
+
 async def _present(tenant_id: UUID, *requests: ApprovalRequest) -> list[Approval]:
-    """Publications are compared with the business profile each time they are read."""
     profile = await social_content.get_profile(tenant_id)
+    answered = {
+        r.id: UUID(r.params["interaction_id"]) for r in requests if "interaction_id" in r.params
+    }
+    contexts = await inbound.contexts(tenant_id, list(answered.values()))
     presented = []
     for request in requests:
-        published = request.action_type.startswith("publish_")
-        claims = find_claims(profile, current_text(request)) if published else []
-        presented.append(Approval.from_model(request, claims))
+        claims = find_claims(profile, current_text(request)) if _is_checked(request) else []
+        context = contexts.get(answered[request.id]) if request.id in answered else None
+        presented.append(Approval.from_model(request, claims, context))
     return presented
 
 

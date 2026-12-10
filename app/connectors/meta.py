@@ -7,6 +7,10 @@ https://developers.facebook.com/docs/graph-api/reference/page/photos/
 https://developers.facebook.com/docs/graph-api/reference/pagepost/
 https://developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived/
 https://developers.facebook.com/docs/graph-api/webhooks/getting-started/webhooks-for-pages/
+https://developers.facebook.com/docs/graph-api/reference/object/comments/
+https://developers.facebook.com/docs/graph-api/reference/comment/
+https://developers.facebook.com/docs/messenger-platform/send-messages
+https://developers.facebook.com/docs/messenger-platform/policy/policy-overview/
 """
 
 import logging
@@ -132,6 +136,27 @@ class Meta:
         params = {"fields": field, "access_token": token}
         return bool((await self._graph("GET", external_id, params=params)).get(field))
 
+    async def reply_to_comment(self, comment_id: str, token: str, message: str) -> None:
+        data = {"message": message, "access_token": token}
+        if "id" not in await self._graph("POST", f"{comment_id}/comments", data=data):
+            raise SocialConnectionFailed
+
+    async def hide_comment(self, comment_id: str, token: str) -> None:
+        data = {"is_hidden": "true", "access_token": token}
+        if not (await self._graph("POST", comment_id, data=data)).get("success"):
+            raise SocialConnectionFailed
+
+    async def send_message(self, page_id: str, token: str, recipient_id: str, message: str) -> None:
+        body = {
+            "recipient": {"id": recipient_id},
+            "messaging_type": "RESPONSE",
+            "message": {"text": message},
+        }
+        params = {"access_token": token}
+        sent = await self._graph("POST", f"{page_id}/messages", params=params, json=body)
+        if "message_id" not in sent:
+            raise SocialConnectionFailed
+
 
 class FakeMeta:
     """Sends the browser straight back to the callback; nothing reaches Facebook."""
@@ -158,3 +183,12 @@ class FakeMeta:
 
     async def is_published(self, external_id: str, token: str, *, photo: bool) -> bool:
         return True
+
+    async def reply_to_comment(self, comment_id: str, token: str, message: str) -> None:
+        logger.info("fake Facebook reply to a comment")
+
+    async def hide_comment(self, comment_id: str, token: str) -> None:
+        logger.info("fake Facebook hiding of a comment")
+
+    async def send_message(self, page_id: str, token: str, recipient_id: str, message: str) -> None:
+        logger.info("fake Messenger reply from page %s", page_id)

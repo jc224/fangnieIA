@@ -6,7 +6,7 @@ from uuid import UUID
 from arq import cron
 from arq.connections import RedisSettings
 
-from app.agents import social
+from app.agents import orchestrator, social
 from app.config import get_settings
 from app.core import approvals, publication, social_content
 from app.core.errors import AppError, WeekAlreadyPlanned
@@ -21,6 +21,19 @@ async def purge_webhook_payloads_task(ctx: dict[str, Any]) -> None:
 
 async def process_webhook_task(ctx: dict[str, Any], event_id: UUID) -> None:
     await process_webhook_event(event_id)
+
+
+async def process_interaction_task(
+    ctx: dict[str, Any], tenant_id: UUID, interaction_id: UUID
+) -> None:
+    await orchestrator.handle(tenant_id, interaction_id)
+
+
+async def notify_escalation_task(ctx: dict[str, Any], tenant_id: UUID) -> None:
+    link = f"{get_settings().app_base_url}/reseaux"
+    await notify_owners(
+        tenant_id, f"FANGNI AI : un message Facebook attend votre intervention. {link}"
+    )
 
 
 async def execute_approval_task(ctx: dict[str, Any], tenant_id: UUID, approval_id: UUID) -> None:
@@ -95,7 +108,9 @@ class WorkerSettings:
         generate_week_task,
         notify_approval_task,
         notify_budget_alert_task,
+        notify_escalation_task,
         notify_publication_failure_task,
+        process_interaction_task,
         process_webhook_task,
     ]
     cron_jobs = [

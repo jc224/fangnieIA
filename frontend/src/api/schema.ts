@@ -192,6 +192,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/social/interactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Social Interactions
+         * @description Comments and messages received on the pages, the latest first.
+         */
+        get: operations["list_social_interactions_api_v1_social_interactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/social/profile": {
         parameters: {
             query?: never;
@@ -354,6 +374,8 @@ export interface components {
             media_url: string | null;
             /** Warnings */
             warnings: string[];
+            /** Context */
+            context: string | null;
         };
         /** ApprovalDecision */
         ApprovalDecision: {
@@ -512,6 +534,46 @@ export interface components {
              * @enum {string}
              */
             status: "connected" | "expired";
+        };
+        /** SocialInteractionOut */
+        SocialInteractionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "comment" | "message";
+            /** Author Name */
+            author_name: string | null;
+            /** Text */
+            text: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "draft_ready" | "replied" | "hidden" | "escalated" | "ignored";
+            /** Intent */
+            intent: string | null;
+            /**
+             * Urgency
+             * @enum {string}
+             */
+            urgency: "normal" | "high" | "critical";
+            /** Escalation Reason */
+            escalation_reason: string | null;
+            /** Reply Draft */
+            reply_draft: string | null;
+            /** Warnings */
+            warnings: string[];
         };
         /** SocialPostOut */
         SocialPostOut: {
@@ -933,6 +995,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SocialAccountOut"][];
+                };
+            };
+        };
+    };
+    list_social_interactions_api_v1_social_interactions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialInteractionOut"][];
                 };
             };
         };

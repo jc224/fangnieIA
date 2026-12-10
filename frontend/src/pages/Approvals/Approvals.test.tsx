@@ -13,6 +13,7 @@ const item = vi.hoisted(() => ({
   text: "Brouillon",
   status: "pending",
   media_url: null,
+  context: null as string | null,
   warnings: [] as string[],
 }));
 
@@ -73,5 +74,14 @@ describe("Approvals", () => {
       "/api/v1/approvals/{approval_id}/reject",
       { params: { path: { approval_id: "a1" } } },
     );
+  });
+
+  it("montre le message reçu et n'autorise pas à modifier un masquage", async () => {
+    item.action_type = "hide_comment";
+    item.context = "Fatou : Insulte";
+    renderPage();
+
+    expect((await draft()).hasAttribute("readonly")).toBe(true);
+    expect(screen.getByText("Fatou : Insulte", { exact: false })).toBeTruthy();
   });
 });

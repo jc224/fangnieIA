@@ -15,6 +15,7 @@ from app.models import (
     LlmCall,
     MediaAsset,
     SocialAccount,
+    SocialInteraction,
     SocialPost,
     ToolCall,
     UsageCost,
@@ -47,6 +48,14 @@ def unprotected_tables(connection: Connection) -> set[str]:
 
 def build_rows(tenant_id: UUID) -> list[Base]:
     run = AgentRun(id=uuid4(), tenant_id=tenant_id, agent="sales", trigger="test", status="done")
+    account = SocialAccount(
+        id=uuid4(),
+        tenant_id=tenant_id,
+        platform="facebook",
+        external_id=str(tenant_id),
+        name="Page",
+        access_token_enc=b"token",
+    )
     return [
         run,
         ApprovalRequest(
@@ -60,12 +69,15 @@ def build_rows(tenant_id: UUID) -> list[Base]:
         ToolCall(tenant_id=tenant_id, agent_run_id=run.id, name="obtenir_prix", risk="read"),
         LlmCall(tenant_id=tenant_id, agent_run_id=run.id, purpose="test", model="test"),
         UsageCost(tenant_id=tenant_id, day=date(2026, 12, 9), agent="sales", model="test"),
-        SocialAccount(
+        account,
+        SocialInteraction(
             tenant_id=tenant_id,
-            platform="facebook",
-            external_id=str(tenant_id),
-            name="Page",
-            access_token_enc=b"token",
+            account_id=account.id,
+            kind="comment",
+            external_id="comment",
+            author_external_id="author",
+            text="Texte",
+            received_at=datetime(2026, 12, 9, tzinfo=UTC),
         ),
         MediaAsset(tenant_id=tenant_id, storage_path="photo", mime="image/png", size_bytes=1),
         SocialPost(

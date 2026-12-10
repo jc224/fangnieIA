@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import AwareDatetime, BaseModel, Field, field_validator
 
 from app.core.social import Platform
-from app.models import SocialAccount, SocialPost
+from app.models import SocialAccount, SocialInteraction, SocialPost
 
 
 class SocialAccountOut(BaseModel):
@@ -90,3 +90,24 @@ class SocialPostOut(BaseModel):
         stored = set(cls.model_fields) - set(computed)
         values = {name: getattr(post, name) for name in stored}
         return cls.model_validate(values | computed)
+
+
+class SocialInteractionOut(BaseModel):
+    id: UUID
+    kind: Literal["comment", "message"]
+    author_name: str | None
+    text: str
+    received_at: datetime
+    status: Literal["new", "draft_ready", "replied", "hidden", "escalated", "ignored"]
+    intent: str | None
+    urgency: Literal["normal", "high", "critical"]
+    escalation_reason: str | None
+    reply_draft: str | None
+    # Claims of the proposed answer that the business profile does not justify.
+    warnings: list[str]
+
+    @classmethod
+    def from_model(cls, item: SocialInteraction, warnings: list[str]) -> "SocialInteractionOut":
+        stored = set(cls.model_fields) - {"warnings"}
+        values = {name: getattr(item, name) for name in stored}
+        return cls.model_validate(values | {"warnings": warnings})

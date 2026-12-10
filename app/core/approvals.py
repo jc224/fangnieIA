@@ -3,6 +3,7 @@
 import logging
 import time
 from collections.abc import Awaitable, Callable, Sequence
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -92,6 +93,7 @@ async def add_request(
     target_label: str,
     draft: str,
     params: dict[str, Any] | None = None,
+    expires_at: datetime | None = None,
 ) -> UUID:
     """Add the request to the caller's transaction; the caller then queues the notification."""
     request = ApprovalRequest(
@@ -102,6 +104,8 @@ async def add_request(
         draft=draft,
         params=params or {},
     )
+    if expires_at is not None:
+        request.expires_at = expires_at
     db.add(request)
     await db.flush()
     events.record(db, tenant_id, "approval.requested", "approval_request", request.id)

@@ -6,6 +6,7 @@ import { Panel } from "../../components/Panel";
 import fr from "../../i18n/fr.json";
 import { Accounts, ConnectionResult } from "./Accounts";
 import { Calendar } from "./Calendar";
+import { Interactions } from "./Interactions";
 import { NewPost } from "./NewPost";
 
 export function Social() {
@@ -35,7 +36,7 @@ export function Social() {
           <Calendar />
         </Panel>
         <Panel title={fr.social.comments}>
-          <EmptyState message={fr.comingSoon} />
+          <Interactions />
         </Panel>
         <Panel title={fr.social.statistics}>
           <EmptyState message={fr.comingSoon} />

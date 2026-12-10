@@ -8,7 +8,7 @@ from app.models.ops import (
     UsageCost,
     WebhookEvent,
 )
-from app.models.social import MediaAsset, SocialAccount, SocialPost
+from app.models.social import MediaAsset, SocialAccount, SocialInteraction, SocialPost
 from app.models.tenant import AppUser, LoginCode, Membership, Tenant
 
 __all__ = [
@@ -22,6 +22,7 @@ __all__ = [
     "MediaAsset",
     "Membership",
     "SocialAccount",
+    "SocialInteraction",
     "SocialPost",
     "Tenant",
     "ToolCall",

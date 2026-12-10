@@ -8,6 +8,7 @@ import { Social } from "./Social";
 const server = vi.hoisted(() => ({
   role: "owner",
   posts: [] as object[],
+  interactions: [] as object[],
 }));
 
 vi.mock("../../api/client", () => ({
@@ -19,6 +20,9 @@ vi.mock("../../api/client", () => ({
       }
       if (path === "/api/v1/social/posts") {
         return { data: server.posts };
+      }
+      if (path === "/api/v1/social/interactions") {
+        return { data: server.interactions };
       }
       const page = {
         id: "1",
@@ -49,6 +53,7 @@ describe("Social", () => {
     vi.clearAllMocks();
     server.role = "owner";
     server.posts = [];
+    server.interactions = [];
   });
 
   it("affiche les brouillons avec la version soussou à relire", async () => {
@@ -106,6 +111,29 @@ describe("Social", () => {
         },
       ),
     );
+  });
+
+  it("signale une réclamation à reprendre, avec la réponse proposée", async () => {
+    server.interactions = [
+      {
+        id: "i1",
+        kind: "comment",
+        author_name: "Fatou",
+        text: "Mon argent a disparu",
+        status: "escalated",
+        intent: "reclamation",
+        urgency: "critical",
+        escalation_reason: "complaint",
+        reply_draft: "Nous reprenons votre dossier.",
+        warnings: [],
+      },
+    ];
+    renderPage();
+
+    const pill = await screen.findByText("Réclamation · urgent");
+    expect(pill.className).toBe("pill red");
+    expect(screen.getByText("Transféré")).toBeTruthy();
+    expect(screen.getByText(/Nous reprenons votre dossier/)).toBeTruthy();
   });
 
   it("demande la génération de la semaine", async () => {

@@ -68,3 +68,32 @@ class SocialPost(IdMixin, TenantMixin, Base):
     published_at: Mapped[datetime | None]
     external_post_id: Mapped[str | None]
     error: Mapped[str | None]
+
+
+class SocialInteraction(IdMixin, TenantMixin, Base):
+    """A comment or a Messenger message received on a page. Its content is untrusted."""
+
+    __tablename__ = "social_interaction"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "external_id"),
+        one_of("kind", "comment", "message"),
+        one_of("urgency", "normal", "high", "critical"),
+        one_of("status", "new", "draft_ready", "replied", "hidden", "escalated", "ignored"),
+    )
+
+    account_id: Mapped[UUID] = mapped_column(ForeignKey("social_account.id"))
+    kind: Mapped[str]
+    external_id: Mapped[str]
+    author_external_id: Mapped[str]
+    author_name: Mapped[str | None]
+    text: Mapped[str]
+    received_at: Mapped[datetime]
+    status: Mapped[str] = mapped_column(server_default="new")
+    intent: Mapped[str | None]
+    urgency: Mapped[str] = mapped_column(server_default="normal")
+    confidence: Mapped[float | None]
+    # Why a human has to take over.
+    escalation_reason: Mapped[str | None]
+    reply_draft: Mapped[str | None]
+    # Marks the only attempt to answer or hide.
+    attempted_at: Mapped[datetime | None]

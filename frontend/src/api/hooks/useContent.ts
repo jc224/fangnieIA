@@ -6,6 +6,7 @@ import type { components } from "../schema";
 export type SocialPost = components["schemas"]["SocialPostOut"];
 export type BusinessProfile = components["schemas"]["BusinessProfile"];
 export type DraftRequest = components["schemas"]["DraftRequest"];
+export type Interaction = components["schemas"]["SocialInteractionOut"];
 
 /** The API explains a refusal in `detail`; validation errors are a list. */
 function failure(error: { detail?: unknown } | undefined) {
@@ -122,5 +123,19 @@ export function useAttachPhoto() {
       return data;
     },
     onSuccess: refresh,
+  });
+}
+
+const INTERACTIONS_REFRESH_MS = 30_000;
+
+export function useInteractions() {
+  return useQuery({
+    queryKey: ["social", "interactions"],
+    refetchInterval: INTERACTIONS_REFRESH_MS,
+    queryFn: async () => {
+      const { data, error } = await api.GET("/api/v1/social/interactions");
+      if (!data) throw failure(error);
+      return data;
+    },
   });
 }

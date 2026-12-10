@@ -1,10 +1,11 @@
-"""Social agent: editorial calendar and single publications, as drafts only."""
+"""Social agent: publications and answers, as drafts only."""
 
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
 from app.agents.base import run_agent
+from app.agents.tools.inbound_tools import proposer_reponse
 from app.agents.tools.social_tools import proposer_calendrier, rediger_publication
 from app.core import social_content
 from app.core.errors import ProfileIncomplete, WeekAlreadyPlanned
@@ -13,6 +14,7 @@ from app.schemas.social import BusinessProfile, DraftRequest
 
 AGENT = "social"
 SYSTEM_PROMPT = (Path(__file__).parent / "prompts" / "social.md").read_text(encoding="utf-8")
+REPLY_PROMPT = (Path(__file__).parent / "prompts" / "reply.md").read_text(encoding="utf-8")
 # Thinking and the eight publications share this limit.
 WEEK_MAX_TOKENS = 16_000
 
@@ -63,5 +65,21 @@ async def draft_post(tenant_id: UUID, request: DraftRequest) -> SocialPost:
         prompt=prompt,
         tool=rediger_publication(tenant_id, profile, request, saved),
         writer=request.careful,
+    )
+    return saved[0]
+
+
+async def draft_reply(tenant_id: UUID, received: str) -> str:
+    """Propose the answer to a comment or message; `received` carries untrusted text."""
+    profile = await social_content.get_profile(tenant_id)
+    saved: list[str] = []
+    await run_agent(
+        tenant_id,
+        agent=AGENT,
+        trigger="social.reply",
+        system=REPLY_PROMPT,
+        prompt=f"{_context(profile)}\n\n{received}",
+        tool=proposer_reponse(profile, saved),
+        max_tokens=2000,
     )
     return saved[0]

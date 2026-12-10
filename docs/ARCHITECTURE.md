@@ -154,7 +154,7 @@ Conventions : clé `id uuid default gen_random_uuid()`, `created_at timestamptz 
 | `social_account` | platform (`facebook`, `tiktok` ; `instagram` en V1), external_id, name, access_token_enc bytea, refresh_token_enc bytea, token_expires_at (date à partir de laquelle il faut se reconnecter, nulle pour une page Facebook), scopes text[], unique(platform, external_id) : une page n'appartient qu'à un tenant, qui reçoit ses webhooks. Le statut `connected` / `expired` est calculé par l'API |
 | `media_asset` | storage_path, mime, size_bytes (photos ; type et durée des vidéos à l'étape 1.3) |
 | `social_post` | platform, status (`draft`, `pending_approval`, `scheduled`, `published`, `failed`, `rejected`), theme, format (`text`, `photo`, `video`), text, text_soussou, hashtags text[], call_to_action, media_idea, scheduled_at, week_of date null (semaine générée), account_id, media_id, message (texte validé, écrit par le seul exécuteur), attempted_at (tentative unique), published_at, external_post_id, error |
-| `social_interaction` | account_id, platform, kind (`comment`, `message`), external_id unique, post_id null, author_name, author_external_id, text, intent, urgency (`normal`, `high`, `critical`), status (`new`, `draft_ready`, `replied`, `hidden`, `escalated`, `ignored`), reply_draft, lead_id null, received_at |
+| `social_interaction` | account_id, kind (`comment`, `message`), external_id (unique par tenant), author_name, author_external_id, text, received_at, intent, confidence, urgency (`normal`, `high`, `critical`), status (`new`, `draft_ready`, `replied`, `hidden`, `escalated`, `ignored`), escalation_reason, reply_draft, attempted_at (tentative unique). `lead_id` viendra à l'étape 1.5 |
 | `post_metric` | post_id, captured_at, reach, views, reactions, comments, shares, clicks |
 
 ### CRM et vente (module 2)
@@ -202,9 +202,9 @@ Règles d'exécution : `executed_at` est posé avant l'appel de l'exécuteur, un
 
 ### 5.2 Message ou commentaire entrant
 
-Webhook → vérification de signature → `webhook_event` via `platform_session()` (idempotence) → 200 → tâche `process_inbound` → création `social_interaction` ou `message` → orchestrateur (pré-filtre : STOP/ARRÊT, horaires, spam ; classification Haiku : intention + urgence + confiance ; si confiance < 0,6 → humain) → agent → brouillon de réponse → `approval_request` → exécution après validation.
+Webhook → vérification de signature → `webhook_event` via `platform_session()` (idempotence) → 200 → tâche `process_webhook_task` → `social_interaction` (`core/inbound.py`) → tâche `process_interaction_task` → orchestrateur (pré-filtre : STOP/ARRÊT, pièce jointe, spam, fenêtre de 24 h ; classification Haiku : intention + urgence + confiance ; si confiance < 0,6 → humain) → agent → brouillon de réponse → `approval_request` → exécution après validation (`core/replies.py`). Le texte reçu est une donnée non fiable : les outils du modèle ne font qu'enregistrer un résultat. Un message privé ne part que dans les 24 h suivant le dernier message de la personne.
 
-Webhook Meta (`/webhooks/meta`) : une ligne `webhook_event` par élément de `entry`, car une même livraison peut concerner plusieurs tenants ; la clé d'idempotence est l'empreinte de cet élément. Le worker (`process_webhook_task`) rattache l'événement au tenant propriétaire de la page ; la création des `social_interaction` arrive à l'étape 1.4.
+Webhook Meta (`/webhooks/meta`) : une ligne `webhook_event` par élément de `entry`, car une même livraison peut concerner plusieurs tenants ; la clé d'idempotence est l'empreinte de cet élément. Le worker (`process_webhook_task`) rattache l'événement au tenant propriétaire de la page puis crée les `social_interaction`.
 
 ### 5.2 bis Connexion d'un réseau social
 

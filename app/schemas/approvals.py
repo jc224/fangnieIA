@@ -34,12 +34,17 @@ class Approval(BaseModel):
     created_at: datetime
     expires_at: datetime
     media_url: str | None
-    # Claims of a publication that the business profile does not justify.
+    # Claims of a publication or answer that the business profile does not justify.
     warnings: list[str]
+    # What the person wrote, when the request answers a comment or a message.
+    context: str | None
 
     @classmethod
-    def from_model(cls, request: ApprovalRequest, warnings: list[str]) -> "Approval":
+    def from_model(
+        cls, request: ApprovalRequest, warnings: list[str], context: str | None
+    ) -> "Approval":
         computed = {
+            "context": context,
             "text": current_text(request),
             "warnings": warnings,
             "media_url": media_url(request.params.get("media_id")),

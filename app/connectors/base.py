@@ -47,6 +47,18 @@ class PagePublisher(Protocol):
     async def is_published(self, external_id: str, token: str, *, photo: bool) -> bool: ...
 
 
+class PageResponder(Protocol):
+    """Answers to people who wrote to the page first."""
+
+    async def reply_to_comment(self, comment_id: str, token: str, message: str) -> None: ...
+
+    async def hide_comment(self, comment_id: str, token: str) -> None: ...
+
+    async def send_message(self, page_id: str, token: str, recipient_id: str, message: str) -> None:
+        """Only within the standard messaging window, which the caller checks."""
+        ...
+
+
 def require_settings(*values: str) -> None:
     if not all(values):
         raise ConnectorUnavailable

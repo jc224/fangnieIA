@@ -9,6 +9,7 @@ from uuid import UUID
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
+from app.core import inbound
 from app.core.queue import enqueue
 from app.db import platform_session
 from app.models import SocialAccount, WebhookEvent
@@ -45,7 +46,7 @@ async def receive_meta_entries(kind: str, entries: list[Any]) -> None:
 
 
 async def process_webhook_event(event_id: UUID) -> None:
-    """Give the event to the tenant owning the page; agents read it from step 1.4."""
+    """Give the event to the tenant owning the page and read what people wrote."""
     async with platform_session() as session:
         event = await session.scalar(
             select(WebhookEvent)
@@ -61,6 +62,9 @@ async def process_webhook_event(event_id: UUID) -> None:
                 SocialAccount.platform == "facebook", SocialAccount.external_id == str(page_id)
             )
         )
+        if event.tenant_id:
+            # Before marking the event: a failure here leaves it to be processed again.
+            await inbound.ingest(event.tenant_id, str(page_id), entry)
         event.processed_at = func.now()
         event.error = None if event.tenant_id else "unknown_account"
 

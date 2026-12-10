@@ -142,6 +142,21 @@ Mise en route : `uv run alembic upgrade head` (migration `0005`), puis redemarre
 - Pages publiques (brouillons a completer) : `frontend/confidentialite.html`, `conditions.html`, `suppression-donnees.html`. Le proxy Vite transmet aussi `/webhooks`.
 - Non verifie : la publication sur une vraie page (critere de fin de l'etape 1.2, qui reste ouverte).
 
+## Etape 1.4 : commentaires et Messenger
+
+Mise en route : `uv run alembic upgrade head` (migration `0006`) **avant** de redemarrer l'API puis le worker. Aucune nouvelle variable.
+
+- Les webhooks Meta (`feed` et `messages`) creent des lignes `social_interaction` (RLS). Les reponses de la page, les echos, les modifications et les reactions sont ignores.
+- `app/agents/orchestrator.py` : d'abord des regles sans modele (STOP ou ARRET, personne ayant demande l'arret, piece jointe sans texte, lien ou repetition, fenetre de 24 h depassee), puis classification Haiku (intention, urgence, confiance).
+- Transfert a une personne (alerte WhatsApp) : STOP, spam, injure, confiance inferieure a 0,6, reclamation, urgence, assistant indisponible. Reclamations et urgences ont une reponse proposee ; STOP, messages ambigus et spam n'en ont pas. Un commentaire injurieux ou indesirable donne une demande de masquage.
+- Aucune reponse ne part sans validation (`reply_comment`, `reply_message`, `hide_comment`), une seule tentative par commentaire ou message. Un message prive n'est envoye que dans les 24 h suivant le dernier message de la personne (marge de 5 minutes) et la demande expire avec cette fenetre. Aucun message n'est envoye a quelqu'un qui n'a pas ecrit.
+- Le texte recu est traite comme une donnee non fiable : transmis en JSON, avec des outils qui enregistrent seulement un resultat. Les montants et liens absents du profil sont refuses dans les reponses proposees, et le controle des mentions commerciales s'y applique.
+- Le contenu des messages n'est ni journalise ni copie dans les notifications ou le journal `event`.
+- Ecrans : « Commentaires classes par l'IA » dans Reseaux sociaux ; message recu affiche dans Validations. API : `GET /api/v1/social/interactions`.
+- Les tests ignorent desormais le fichier `.env` (`tests/conftest.py`).
+
+Limites : la langue et les horaires ne sont pas filtres ; apres un STOP, plus aucune reponse n'est proposee a la personne, qui doit etre traitee a la main sur Facebook ; une reponse deja donnee sur Facebook ne retire pas la demande en attente ; aucun message d'accueil automatique n'annonce l'assistant ; les interactions ne sont pas encore purgees (24 mois prevus au cahier). Non verifie sur une vraie page : le critere de fin de l'etape reste ouvert.
+
 ## Dette a revoir
 
 - `npm audit` : 4 alertes moderees (`glob` et `minimatch`, via `workbox-build` de `vite-plugin-pwa`). Elles concernent l'outil de build. Le correctif propose (`--force`) retrograde `vite-plugin-pwa` en 1.1.0 : non applique.

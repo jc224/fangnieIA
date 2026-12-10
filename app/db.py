@@ -11,7 +11,8 @@ from app.config import get_settings
 
 @lru_cache
 def get_engine(url: str) -> AsyncEngine:
-    return create_async_engine(url, pool_pre_ping=True)
+    # Query parameters hold personal data: they must not appear in error messages.
+    return create_async_engine(url, pool_pre_ping=True, hide_parameters=True)
 
 
 @asynccontextmanager

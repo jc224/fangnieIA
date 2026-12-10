@@ -9,7 +9,12 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import DBAPIError
 
 from app.config import get_settings
-from app.connectors.base import ConnectedAccount, PagePublisher, SocialConnector
+from app.connectors.base import (
+    ConnectedAccount,
+    PagePublisher,
+    PageResponder,
+    SocialConnector,
+)
 from app.connectors.meta import FakeMeta, Meta
 from app.connectors.tiktok import FakeTikTok, TikTok
 from app.core import crypto, events, security
@@ -43,6 +48,10 @@ def get_connector(platform: Platform) -> SocialConnector:
 
 
 def get_page_publisher() -> PagePublisher:
+    return Meta() if _live() else FakeMeta()
+
+
+def get_page_responder() -> PageResponder:
     return Meta() if _live() else FakeMeta()
 
 

@@ -72,7 +72,7 @@ export function useDecideApproval() {
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["approvals"] }),
-        queryClient.invalidateQueries({ queryKey: ["social", "posts"] }),
+        queryClient.invalidateQueries({ queryKey: ["social"] }),
       ]),
   });
 }

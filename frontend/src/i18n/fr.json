@@ -106,7 +106,8 @@
     "agents": {
       "sales": "Agent Vente",
       "social": "Agent Réseaux sociaux"
-    }
+    },
+    "received": "Message reçu :"
   },
   "social": {
     "accounts": "Comptes",
@@ -218,5 +219,51 @@
       "subtitle": "L'agent s'appuie sur ces informations pour préparer les publications."
     }
   },
-  "claims": "À vérifier, absent du profil de l'entreprise :"
+  "claims": "À vérifier, absent du profil de l'entreprise :",
+  "interactions": {
+    "loading": "Chargement des commentaires et messages...",
+    "error": "Commentaires et messages indisponibles.",
+    "empty": "Aucun commentaire ni message reçu.",
+    "visitor": "Visiteur",
+    "urgent": "urgent",
+    "reply": "Réponse proposée :",
+    "takeOver": "À reprendre par une personne :",
+    "kinds": {
+      "comment": "Commentaire",
+      "message": "Message privé"
+    },
+    "intents": {
+      "vente": "Demande commerciale",
+      "rendez_vous": "Rendez-vous",
+      "cahier_des_charges": "Cahier des charges",
+      "support": "Question",
+      "suivi": "Suivi",
+      "reclamation": "Réclamation",
+      "injure": "Injure",
+      "spam": "Indésirable",
+      "autre": "Autre"
+    },
+    "status": {
+      "new": "En cours d'analyse",
+      "draft_ready": "À valider",
+      "replied": "Répondu",
+      "hidden": "Masqué",
+      "escalated": "Transféré",
+      "ignored": "Sans suite"
+    },
+    "reasons": {
+      "opt_out": "demande d'arrêt (STOP)",
+      "opted_out": "personne ayant demandé l'arrêt",
+      "spam": "message indésirable",
+      "attachment": "pièce jointe sans texte",
+      "window_closed": "délai de 24 h dépassé",
+      "low_confidence": "message ambigu",
+      "insult": "propos injurieux",
+      "complaint": "réclamation",
+      "urgent": "urgence",
+      "assistant_unavailable": "assistant indisponible",
+      "expired": "validation expirée",
+      "send_failed": "envoi échoué, vérifiez sur la page"
+    }
+  }
 }
