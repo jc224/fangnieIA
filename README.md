@@ -71,7 +71,7 @@ Connexion de demonstration : `620000001` (proprietaire, Ygf) ou `620000002` (mem
 - Codes (`app/core/auth.py`) : stockes sous forme HMAC, valables 5 minutes, a usage unique, 5 essais, un nouveau code annule le precedent. 5 demandes par heure et par numero ; reponse identique pour un numero inconnu.
 - Sessions (`app/core/security.py`) : dans Redis pendant 12 h, cookie `HttpOnly` et `SameSite=Lax` (`Secure` hors dev), en-tete `X-CSRF-Token` obligatoire pour modifier.
 - Roles : les ecrans Suivi, Modeles IA et Abonnement sont reserves au proprietaire (`frontend/src/layout/navigation.ts`). Les futures routes API de ces ecrans devront verifier le role cote serveur.
-- WhatsApp (`app/connectors/whatsapp.py`) : seul le fake existe ; l'envoi est refuse (503) en mode `live` ou avec `APP_ENV=prod`.
+- WhatsApp (`app/connectors/whatsapp.py`) : en `CONNECTORS_MODE=live`, envoi reel par la Cloud API (v25.0, `POST /{phone-number-id}/messages`) avec `WHATSAPP_PHONE_NUMBER_ID` et `WHATSAPP_TOKEN` ; le fake reste le mode par defaut et l'envoi est refuse (503) avec `APP_ENV=prod` hors mode `live`. Le code de connexion part par le modele d'authentification `fangnie_code_connexion` (langue `fr`, bouton « copier le code »), les relances par leurs modeles, les autres messages en texte libre, donc seulement dans la fenetre de 24 h. Un echec d'envoi donne `MessagingUnavailable` (503) sans jeton ni contenu dans l'erreur. Les modeles doivent etre crees et approuves dans la console Meta ; la reception (webhook) n'est pas branchee.
 - `app/scripts/seed.py` : tenant JeunesCodeurs, deux comptes et deux validations en attente reprises de la simulation. Refuse en production.
 - Les tests utilisent aussi Redis (base 1).
 

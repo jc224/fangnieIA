@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     meta_login_config_id: str = ""
     meta_graph_version: str = "v27.0"
     meta_webhook_verify_token: str = ""
+    whatsapp_phone_number_id: str = ""
+    whatsapp_token: str = ""
+    whatsapp_graph_version: str = "v25.0"
     tiktok_client_key: str = ""
     tiktok_client_secret: str = ""
     # Until TikTok has audited the application, only private publications are accepted.
