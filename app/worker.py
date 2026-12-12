@@ -17,6 +17,7 @@ from app.core import (
     quote_sending,  # noqa: F401  registers the executor of the quotes
     social_content,
     statistics,
+    tasks,
     tiktok_publication,
 )
 from app.core.errors import AppError, WeekAlreadyPlanned
@@ -97,6 +98,10 @@ async def reconcile_payments_task(ctx: dict[str, Any]) -> None:
     await payments.reconcile()
 
 
+async def remind_tasks_task(ctx: dict[str, Any]) -> None:
+    await tasks.remind_due()
+
+
 async def bill_subscriptions_task(ctx: dict[str, Any]) -> None:
     await billing.run_daily()
 
@@ -150,6 +155,7 @@ class WorkerSettings:
         cron(purge_expired_conversations_task, hour=3, minute=30),
         cron(bill_subscriptions_task, hour=6, minute=0),
         cron(sweep_approvals_task, minute=0),
+        cron(remind_tasks_task, minute=set(range(0, 60, 5))),
         cron(reconcile_payments_task, minute=set(range(0, 60, 5))),
         cron(publish_due_posts_task, minute=set(range(0, 60, 5))),
         cron(prepare_follow_ups_task, minute=set(range(0, 60, 5))),

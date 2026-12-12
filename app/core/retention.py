@@ -10,9 +10,17 @@ from sqlalchemy.sql.elements import ColumnElement
 from app.config import get_settings
 from app.core import events
 from app.db import global_session, tenant_session
-from app.models import ApprovalRequest, Contact, Lead, SocialInteraction, Tenant, ToolCall
+from app.models import ApprovalRequest, Contact, Lead, SocialInteraction, Task, Tenant, ToolCall
 
 ERASED = "Contenu effacé (durée de conservation dépassée)."
+# Their journaled arguments or results quote what people wrote, or name them.
+TOOLS_HOLDING_TEXTS = (
+    "proposer_reponse",
+    "maj_qualification",
+    "lister_prospects",
+    "creer_tache",
+    "repondre",
+)
 
 
 async def _erase_copies(db: AsyncSession, expired: ColumnElement[bool]) -> None:
@@ -63,11 +71,13 @@ async def _purge_tenant(tenant_id: UUID) -> None:
         await db.execute(
             update(ToolCall)
             .where(
-                ToolCall.name.in_(["proposer_reponse", "maj_qualification"]),
+                ToolCall.name.in_(TOOLS_HOLDING_TEXTS),
                 ToolCall.created_at < cutoff,
             )
-            .values(args={})
+            .values(args={}, result=None)
         )
+        # A title may name a prospect.
+        await db.execute(delete(Task).where(Task.created_at < cutoff))
         erased = {
             "interactions": await _erase_interactions(db, expired),
             "prospects": await _erase_prospects(db, cutoff),

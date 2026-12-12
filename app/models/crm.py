@@ -76,3 +76,16 @@ class FollowUp(IdMixin, TenantMixin, Base):
     approval_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("approval_request.id", ondelete="SET NULL")
     )
+
+
+class Task(IdMixin, TenantMixin, Base):
+    """Something the manager has to do, noted by hand or by the assistant."""
+
+    __tablename__ = "task"
+    __table_args__ = (one_of("created_by", "agent", "user"),)
+
+    title: Mapped[str]
+    due_at: Mapped[datetime | None]
+    done_at: Mapped[datetime | None]
+    reminded_at: Mapped[datetime | None]
+    created_by: Mapped[str]

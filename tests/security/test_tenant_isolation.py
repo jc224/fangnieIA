@@ -26,6 +26,7 @@ from app.models import (
     SocialAccount,
     SocialInteraction,
     SocialPost,
+    Task,
     ToolCall,
     UsageCost,
 )
@@ -154,6 +155,7 @@ def build_rows(tenant_id: UUID) -> list[Base]:
             step="d1",
             due_at=datetime(2026, 12, 10, tzinfo=UTC),
         ),
+        Task(tenant_id=tenant_id, title="Appeler", created_by="user"),
         PostMetric(
             tenant_id=tenant_id,
             post_id=post.id,

@@ -1,5 +1,5 @@
 from app.models.base import Base
-from app.models.crm import Contact, FollowUp, Lead
+from app.models.crm import Contact, FollowUp, Lead, Task
 from app.models.ops import (
     AgentRun,
     ApprovalRequest,
@@ -41,6 +41,7 @@ __all__ = [
     "SocialAccount",
     "SocialInteraction",
     "SocialPost",
+    "Task",
     "Tenant",
     "ToolCall",
     "UsageCost",

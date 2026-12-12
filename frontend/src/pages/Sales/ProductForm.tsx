@@ -64,7 +64,7 @@ export function ProductForm({ product }: { product?: Product }) {
           defaultValue={product?.unit_price_gnf}
         />
       </label>
-      <label className="row">
+      <label className="row check">
         <input
           name="minimum"
           type="checkbox"
@@ -72,7 +72,7 @@ export function ProductForm({ product }: { product?: Product }) {
         />
         {labels.minimum}
       </label>
-      <label className="row">
+      <label className="row check">
         <input
           name="active"
           type="checkbox"

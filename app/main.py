@@ -8,11 +8,13 @@ from app.api.v1 import (
     approvals,
     auth,
     catalog,
+    dashboard,
     health,
     leads,
     payments,
     quotes,
     social,
+    tasks,
     tiktok,
 )
 from app.api.webhooks import djomy, meta
@@ -38,6 +40,8 @@ def create_app() -> FastAPI:
     app.include_router(catalog.router, prefix="/api/v1", tags=["catalog"])
     app.include_router(quotes.router, prefix="/api/v1", tags=["quotes"])
     app.include_router(payments.router, prefix="/api/v1", tags=["payments"])
+    app.include_router(dashboard.router, prefix="/api/v1", tags=["dashboard"])
+    app.include_router(tasks.router, prefix="/api/v1", tags=["tasks"])
     app.include_router(djomy.router, include_in_schema=False)
     app.include_router(meta.router, include_in_schema=False)
     return app

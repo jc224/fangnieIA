@@ -15,11 +15,13 @@ import { Settings } from "./pages/Social/Settings";
 import { Social } from "./pages/Social/Social";
 import { TikTokVideo } from "./pages/Social/TikTokVideo";
 import { Subscription } from "./pages/Subscription/Subscription";
+import { Tracking } from "./pages/Tracking/Tracking";
 
 const PAGES: Partial<Record<PageKey, ReactNode>> = {
   home: <Home />,
   social: <Social />,
   sales: <Sales />,
+  tracking: <Tracking />,
   approvals: <Approvals />,
   subscription: <Subscription />,
   admin: <Costs />,

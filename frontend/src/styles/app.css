@@ -913,3 +913,62 @@ dl {
 dd {
   margin: 0 0 8px;
 }
+
+/* Modal windows */
+.modal {
+  width: min(92vw, 480px);
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--pan);
+  color: var(--ink);
+}
+.modal::backdrop {
+  background: #0008;
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.modal-head h2 {
+  margin: 0;
+}
+.modal form,
+.modal fieldset {
+  display: grid;
+  gap: 12px;
+}
+.modal fieldset {
+  margin: 0;
+}
+.modal input[type="color"] {
+  height: 44px;
+}
+.actions {
+  margin-bottom: 12px;
+}
+
+/* Dashboard and pipeline */
+.ag.soon {
+  color: var(--mut);
+  border-style: dashed;
+}
+.section {
+  margin-bottom: 16px;
+}
+.chat form {
+  flex-wrap: nowrap;
+}
+.kanban {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(190px, 1fr);
+  gap: 10px;
+  overflow-x: auto;
+  align-items: start;
+}

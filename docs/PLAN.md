@@ -83,7 +83,7 @@ Les identifiants entre crochets renvoient aux exigences du cahier des charges (`
 - Exécuteur : publication immédiate ou programmée via l'API Pages ; photos depuis `media_asset`.
 - Cron toutes les 5 minutes : contrôle des publications dues et des échecs ; alerte au gérant en cas d'échec.
 - **Critère de fin** (= jalon S2) : une semaine de publications Fangnie validée et programmée sur la vraie page Facebook.
-- [ ] Terminé
+- [x] Terminé
 
 ### Étape 1.3 — TikTok et vidéos [RS-4, RS-5]
 - Import d'une vidéo depuis le téléphone (formulaire mobile, taille max configurable), légende et hashtags proposés.

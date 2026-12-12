@@ -14,6 +14,8 @@ vi.mock("./api/client", () => ({
       if (path === "/api/v1/health") return { data: { status: "ok" } };
       if (path === "/api/v1/approvals") return { data: [{ id: "1" }] };
       if (path === "/api/v1/admin/costs") return { data: [] };
+      if (path === "/api/v1/dashboard/activity") return { data: [] };
+      if (path === "/api/v1/dashboard/kpis") return {};
       return server.role
         ? {
             data: {

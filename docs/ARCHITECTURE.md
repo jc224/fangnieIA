@@ -64,12 +64,16 @@ app/
     followups.py          # relances : planification et arrêt
     followup_sending.py   # relances échues : validation puis envoi
     statistics.py         # relevé quotidien et tableau des publications
+    dashboard.py          # indicateurs de suivi et activité (journal event)
+    pipeline.py           # changement d'étape manuel d'un prospect
+    tasks.py              # tâches du gérant et rappel à l'échéance
     errors.py
   agents/
     base.py               # Tool (nom, schéma Pydantic, risque, fonction), boucle run_agent()
     orchestrator.py       # pré-filtre, classification, routage, garde-fous (cahier §7.2)
     social.py             # agent Réseaux sociaux
     sales.py              # agent Vente
+    assistant.py          # chat de l'accueil : lecture et tâches seulement
     appointments.py, support.py, spec_writer.py, tracking.py   # étapes suivantes
     tools/
       social_tools.py     # proposer_calendrier, rediger_publication, programmer_publication_facebook, ...
@@ -176,7 +180,7 @@ Conventions : clé `id uuid default gen_random_uuid()`, `created_at timestamptz 
 | `conversation` | contact_id, channel (`whatsapp`, `messenger`, `web`), current_agent, summary (résumé glissant), last_inbound_at (fenêtre 24 h), status (`open`, `human`, `closed`) |
 | `message` | conversation_id, direction (`in`, `out`), author (`contact`, `agent`, `human`), text, external_id unique null, created_at |
 | `follow_up` | lead_id, interaction_id (message répondu : canal et fenêtre de 24 h), step (`d1`, `d3`, `d7`), due_at, status (`planned`, `pending_approval`, `sent`, `cancelled`, `failed`), approval_id null ; une seule ouverte par prospect et par étape |
-| `task` | title, due_at, done_at, lead_id null, created_by (`agent`, `user`) |
+| `task` | title, due_at null, done_at null, reminded_at null (un seul rappel), created_by (`agent`, `user`) |
 | `product` | name (unique par tenant), description, unit, unit_price_gnf, price_is_minimum, active ; seule source des prix |
 | `quote` | lead_id null (conservé si le prospect est effacé), number (unique par tenant, ex. `D-2026-0001`), status (`pending_approval`, `sent`, `cancelled`, `failed` ; puis `accepted` après un acompte, `paid`), customer_name, total_gnf, deposit_gnf, valid_until, pdf_path |
 | `quote_line` | quote_id, position, label, unit, quantity, unit_price_gnf, line_total_gnf, price_is_minimum (copie du catalogue à la date du devis) |
@@ -227,6 +231,8 @@ Qualification [VE-1] : un message privé (Messenger ou WhatsApp) d'une personne 
 Relances [VE-3] : une réponse privée envoyée à un prospect planifie J+1, J+3, J+7 (`core/followups.py`), sauf si elle répondait à une réclamation ou une urgence, ou si la personne a récrit depuis. Cron toutes les 5 minutes : chaque relance échue devient une `approval_request` `send_follow_up` (`core/followup_sending.py`). Dans les 24 h suivant le dernier message : texte libre. Au-delà : modèle approuvé WhatsApp, non modifiable ; rien sur Messenger. Tout message de la personne annule la suite et retire la demande en attente ; l'exécuteur revérifie avant l'envoi. Le connecteur WhatsApp n'ayant qu'un fake, `send_template` ne suit encore aucun format d'API.
 
 Statistiques [RS-8] : cron quotidien (`core/statistics.py`), connecteur `post_statistics` (insights `post_total_media_view_unique`, `post_media_view`, `post_clicks`, avec `read_insights` ; réactions, commentaires et partages par les champs de la publication). `GET /api/v1/social/statistics` calcule le top 3 et le flop 3 de la semaine.
+
+Suivi [SV-1 à SV-3] : les indicateurs sont calculés à la lecture sur les données stockées (`core/dashboard.py`), jamais par le modèle ; rendez-vous et support ne sont pas renvoyés tant que leurs modules n'existent pas. Le chat (`POST /api/v1/chat`) n'a aucun outil sensible et refuse un montant qu'aucun outil n'a donné ; l'historique reste dans l'écran.
 
 ### 5.2 bis Connexion d'un réseau social
 

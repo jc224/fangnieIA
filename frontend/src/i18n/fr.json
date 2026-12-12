@@ -109,7 +109,8 @@
     "agents": {
       "sales": "Agent Vente",
       "social": "Agent Réseaux sociaux",
-      "billing": "Abonnement"
+      "billing": "Abonnement",
+      "orchestrator": "Orchestrateur"
     },
     "received": "Message reçu :",
     "quote": "Voir le devis (PDF)"
@@ -258,6 +259,9 @@
     "error": "Coûts indisponibles."
   },
   "comingSoon": "Bientôt disponible",
+  "modal": {
+    "close": "Fermer"
+  },
   "login": {
     "title": "Connexion",
     "phone": "Numéro de téléphone",
@@ -435,8 +439,9 @@
     "change": "Modifier le produit",
     "save": "Enregistrer",
     "saved": "Produit enregistré.",
-    "newProduct": "Nouveau produit",
+    "importButton": "Importer un CSV",
     "import": "Importer un fichier CSV",
+    "file": "Fichier CSV",
     "importHelp": "Colonnes : nom, prix, unite, description, a_partir_de (oui ou non). Un nom existant est mis à jour.",
     "imported": "produit(s) importé(s).",
     "settings": "Réglages des devis"
@@ -537,6 +542,82 @@
         "name": "Business",
         "features": ["Volumes étendus, intégrations CRM, accompagnement"]
       }
+    }
+  },
+  "kpis": {
+    "period": "Période",
+    "days": "jours",
+    "conversations": "Conversations",
+    "prospects": "Prospects",
+    "conversion": "Taux de conversion",
+    "revenue": "CA encaissé",
+    "appointments": "Rendez-vous",
+    "support": "Résolution support",
+    "error": "Indicateurs indisponibles."
+  },
+  "pipeline": {
+    "title": "Pipeline",
+    "next": "Étape suivante",
+    "lose": "Perdu",
+    "reopen": "Rouvrir",
+    "score": "Score"
+  },
+  "tasks": {
+    "title": "Tâches",
+    "name": "À faire",
+    "due": "Échéance (heure de Conakry)",
+    "add": "Ajouter",
+    "done": "Fait",
+    "doneLabel": "fait",
+    "byAgent": "notée par l'assistant",
+    "loading": "Chargement des tâches...",
+    "error": "Tâches indisponibles.",
+    "empty": "Aucune tâche."
+  },
+  "intents": {
+    "title": "Ce que demandent vos clients",
+    "empty": "Aucun message classé sur la période."
+  },
+  "hub": {
+    "channels": "Canaux entrants",
+    "channelList": ["WhatsApp", "Messenger", "Facebook", "TikTok", "Web"],
+    "agents": "Agents",
+    "rule": "classification IA + règles"
+  },
+  "chat": {
+    "title": "Assistant",
+    "greeting": "Bonjour ! Posez-moi une question sur vos prospects ou vos chiffres, ou demandez-moi de noter une tâche. Je n'envoie rien : les actions sensibles passent par Validations.",
+    "suggestions": [
+      "Quels prospects dois-je relancer cette semaine ?",
+      "Combien avons-nous encaissé ce mois ?",
+      "Note de rappeler un client demain à 9 h"
+    ],
+    "placeholder": "Écrivez votre demande...",
+    "input": "Votre demande",
+    "send": "Envoyer",
+    "waiting": "L'assistant réfléchit...",
+    "urgent": "Urgence : haute"
+  },
+  "activity": {
+    "title": "Activité des agents",
+    "loading": "Chargement de l'activité...",
+    "error": "Activité indisponible.",
+    "empty": "Aucune activité pour l'instant.",
+    "types": {
+      "message.received": "Message reçu",
+      "lead.created": "Nouveau prospect",
+      "lead.qualified": "Prospect qualifié",
+      "lead.stage_changed": "Prospect déplacé dans le pipeline",
+      "follow_up.planned": "Relances prévues",
+      "quote.created": "Devis préparé",
+      "payment.paid": "Paiement confirmé",
+      "approval.requested": "À valider",
+      "approval.executed": "Action exécutée",
+      "approval.failed": "Action en échec",
+      "social_post.drafted": "Brouillon de publication",
+      "task.created": "Tâche ajoutée",
+      "task.done": "Tâche terminée",
+      "agent.handed_off": "Tâche à reprendre à la main"
     }
   }
 }

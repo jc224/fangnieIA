@@ -211,7 +211,7 @@ WeasyPrint a besoin de bibliotheques systeme (Pango). Sans elles, l'application 
 
 **Les prix du catalogue de test sont fictifs** (`DEMO_CATALOG` dans `app/scripts/seed.py`) : le gerant doit les remplacer avant tout devis reel.
 
-- Catalogue (`/vente/catalogue`, `app/core/catalog.py`) : ajout, modification, retrait et import CSV (colonnes `nom`, `prix`, `unite`, `description`, `a_partir_de` ; separateur `;` ou `,` ; un nom existant est mis a jour dans les seules colonnes remplies ; tout ou rien). Reserve au gerant.
+- Catalogue (`/vente/catalogue`, `app/core/catalog.py`) : ajout, modification, retrait et import CSV (colonnes `nom`, `prix`, `unite`, `description`, `a_partir_de` ; separateur `;` ou `,` ; un nom existant est mis a jour dans les seules colonnes remplies ; tout ou rien). Reserve au gerant. L'ecran affiche le tableau en pleine largeur ; l'ajout, la modification, l'import et les reglages des devis s'ouvrent dans une fenetre (`frontend/src/components/Modal.tsx`).
 - Reglages des devis, au meme endroit : nom et adresse de l'entreprise, validite (15 jours), acompte (50 %), couleur.
 - Devis (`app/core/quotes.py`) : depuis la fiche prospect ou par l'agent Vente (outils `chercher_produit`, `obtenir_prix`, `generer_devis`). Les prix viennent uniquement du catalogue et sont copies dans le devis ; numero `D-AAAA-0001` unique par tenant ; PDF conserve dans `DATA_DIR`.
 - Envoi (`app/core/quote_sending.py`) : demande `send_quote` ; rien ne part sans approbation. Le PDF est envoye sur WhatsApp (simule) ou Messenger, dans les 24 h suivant le dernier message prive du prospect ; sinon le devis passe a « non envoye » et reste telechargeable. Une fois envoye, le prospect passe a « Devis envoye » et les relances sont planifiees.
@@ -233,6 +233,8 @@ Mise en route, API et worker arretes : `uv run alembic upgrade head` (migration 
 - API : `POST /api/v1/quotes/{id}/payment-link`, `GET /api/v1/payments`, `GET /api/v1/subscription`, `POST /api/v1/subscription/invoices/{id}/pay`.
 - Limites : en mode `live` sans identifiants Djomy, la demande validee echoue (aucun lien factice n'est envoye) ; **un seul compte marchand pour toute la plateforme**, donc l'argent des devis des clients arrive sur le compte de Fangnie (a trancher avant tout client reel) ; ni remboursement ni annulation de lien ; pas de facture PDF.
 
+Verifie le 10 decembre 2026 : une semaine de publications (11 au 15 decembre) validee et programmee sur la vraie page Facebook.
+
 ## Etape 1.3 : TikTok et videos (avec connecteur simule)
 
 Mise en route : `uv run alembic upgrade head` (migration `0008`) **avant** de redemarrer l'API puis le worker. Variables facultatives : `VIDEO_MAX_MB` (100 par defaut, 1024 au plus) et `TIKTOK_AUDITED` (`false` ; a passer a `true` seulement apres l'audit TikTok). Aucune dependance nouvelle.
@@ -245,6 +247,18 @@ Mise en route : `uv run alembic upgrade head` (migration `0008`) **avant** de re
 - API : `GET /api/v1/social/tiktok/settings`, `GET /api/v1/social/tiktok/creator`, `POST /api/v1/social/videos` (fichier brut), `POST /api/v1/social/posts/{id}/caption`, `/tiktok`, `/shared`. `GET /api/v1/social/media/{id}` accepte les requetes partielles.
 - Les photos sont reservees aux publications Facebook. Le jeu de demonstration remplace sa fausse demande TikTok par un devis.
 - Limites : pas de sous-titres (RS-5) faute de transcription ; une video remplacee reste sur le disque ; le deploiement devra autoriser des corps de requete de la taille de `VIDEO_MAX_MB` (Cloudflare limite a 100 Mo sur l'offre gratuite, a verifier). Verifie le 10 decembre 2026 sur un vrai compte TikTok (Sandbox, video privee) ; le partage manuel n'a pas ete essaye sur un telephone.
+
+## Etape 2.5 : pipeline et tableau de suivi
+
+Mise en route, API et worker arretes : `uv run alembic upgrade head` (migration `0013`), puis redemarrer l'API et le worker (reconstruire l'image si l'on utilise Docker). Aucune dependance ni variable nouvelle.
+
+- Ecran Suivi (`/suivi`, gerant) : indicateurs sur 7, 30 ou 90 jours, pipeline par etape, taches, intentions des messages. L'accueil reprend les indicateurs (gerant), avec le chat et l'activite des agents.
+- Indicateurs (`app/core/dashboard.py`) : conversations = personnes ayant ecrit ; prospects = fiches creees sur la periode ; conversion = part de ces fiches aujourd'hui gagnees ; CA encaisse = paiements confirmes des devis (l'abonnement a Fangnie est exclu). Rendez-vous et resolution support affichent « Bientot disponible ».
+- Pipeline (`app/core/pipeline.py`) : boutons « Etape suivante », « Perdu » et « Rouvrir » (pas de glisser-deposer). Une fiche gagnee ou perdue n'est plus relancee.
+- Taches (`app/core/tasks.py`, table `task` avec RLS) : ajoutees a la main ou par le chat. A l'echeance, le worker envoie un seul rappel WhatsApp au gerant (connecteur simule).
+- Chat (`app/agents/assistant.py`) : lit les prospects et, pour le gerant, les indicateurs et note des taches. Aucun outil sensible : il n'envoie, ne publie et ne cree ni devis ni lien de paiement. Un montant qui ne vient ni d'un outil ni de la question est refuse. La conversation n'est pas conservee.
+- API : `GET /api/v1/dashboard/kpis?days=`, `GET /api/v1/dashboard/activity`, `POST /api/v1/chat`, `GET/POST /api/v1/tasks`, `POST /api/v1/tasks/{id}/done`, `POST /api/v1/leads/{id}/move`.
+- Limites : le pipeline montre les 100 prospects les plus recemment actifs ; le chat n'est pas essaye avec le vrai modele ; il ne prepare pas de relance ni de devis (ecran Vente).
 
 ## Dette a revoir
 

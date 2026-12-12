@@ -235,3 +235,13 @@ class InvoiceNotFound(AppError):
 class SubscriptionSuspended(AppError):
     status_code = 402
     detail = "Abonnement impayé : les agents sont suspendus jusqu'au paiement."
+
+
+class StageMoveRefused(AppError):
+    status_code = 409
+    detail = "Ce changement d'étape n'est pas possible."
+
+
+class TaskNotFound(AppError):
+    status_code = 404
+    detail = "Tâche introuvable."
