@@ -224,6 +224,8 @@ Conservation (cahier §11.1) : cron quotidien, un `tenant_session` par tenant (`
 
 Webhook Meta (`/webhooks/meta`) : une ligne `webhook_event` par élément de `entry`, car une même livraison peut concerner plusieurs tenants ; la clé d'idempotence est l'empreinte de cet élément. Le worker (`process_webhook_task`) rattache l'événement au tenant propriétaire de la page puis crée les `social_interaction`.
 
+Webhook WhatsApp : même URL et même signature. Une livraison d'objet `whatsapp_business_account` est stockée avec `source = 'whatsapp'` (une ligne par `entry`). Le worker (`_process_whatsapp`) ne retient que les changements du champ `messages` dont `metadata.phone_number_id` est `WHATSAPP_PHONE_NUMBER_ID`, et rattache l'événement au tenant dont le `slug` est `WHATSAPP_TENANT_SLUG` (V1 mono-tenant : aucune table de numéros, `social_account` ne porte que les pages Facebook et TikTok). Les textes deviennent des `social_interaction` de type `whatsapp` (clé `wamid`, `account_id` nul) puis suivent le parcours Messenger ; statuts et autres types de message sont ignorés. Sans réglage ou sans tenant : `error = 'unknown_account'`.
+
 Prospects [RS-7] : à l'enregistrement de la décision, une intention « vente » ou « cahier_des_charges » (pas encore de module dédié) crée `contact` + `lead` (`core/leads.py`), une fois par personne. Pour un commentaire, la même transaction ajoute une demande `send_private_reply` (réponse privée Messenger : un seul message, 7 jours au plus après le commentaire). La conservation efface la fiche 24 mois après le dernier message de la personne.
 
 Qualification [VE-1] : un message privé (Messenger ou WhatsApp) d'une personne intéressée ou d'un prospect à qualifier va à l'agent Vente (`agents/sales.py`), qui appelle une seule fois `maj_qualification` (besoin, budget, délai, décideur, réponse proposée). La fiche est mise à jour sans validation (écriture interne) ; la réponse passe par `approval_request` `reply_message`. Fiche complète : étape `qualified`. L'historique envoyé au modèle vient de `social_interaction` (10 derniers messages) ; les tables `conversation` et `message` ne sont pas encore créées. La réponse à l'invitation privée renvoie l'identifiant Messenger (`recipient_id`), enregistré sur le contact : le commentateur reste un seul prospect, et une fiche Messenger déjà créée est fusionnée. WhatsApp : connecteur simulé seulement, réception par `app.scripts.simulate_whatsapp`.
@@ -308,6 +310,7 @@ WHATSAPP_PHONE_NUMBER_ID=
 WHATSAPP_TOKEN=
 TIKTOK_CLIENT_KEY=
 TIKTOK_CLIENT_SECRET=
+WHATSAPP_TENANT_SLUG=
 DJOMY_API_KEY=
 DJOMY_SECRET=
 DJOMY_BASE_URL=

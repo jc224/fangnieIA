@@ -1,11 +1,13 @@
 """Received comments and messages: Facebook pages, read from the Meta webhooks, and WhatsApp.
 
-WhatsApp has no webhook yet: only the simulated reception below exists.
+WhatsApp texts come from the same app webhook (object whatsapp_business_account); the
+simulated reception below serves the demo.
 
 Formats, Graph API v27.0 (documentation read on 2026-12-10):
 https://developers.facebook.com/docs/graph-api/webhooks/reference/page/ (feed)
 https://developers.facebook.com/docs/messenger-platform/reference/webhook-events/messages
 https://developers.facebook.com/docs/messenger-platform/reference/webhook-events/message-echoes
+https://developers.facebook.com/docs/whatsapp/cloud-api/webhooks/components (read on 2026-12-12)
 """
 
 import re
@@ -139,6 +141,50 @@ async def ingest(tenant_id: UUID, page_id: str, entry: dict[str, Any]) -> None:
             )
         )
     await _store(tenant_id, account_id, found)
+
+
+def _whatsapp_message(value: dict[str, Any], message: dict[str, Any]) -> Inbound | None:
+    if message["type"] != "text":
+        return None
+    sender = str(message["from"])
+    names = {
+        str(contact["wa_id"]): contact["profile"]["name"] for contact in value.get("contacts", [])
+    }
+    return Inbound(
+        "whatsapp",
+        str(message["id"]),
+        sender,
+        names.get(sender),
+        str(message["text"]["body"])[:MAX_TEXT],
+        _when(int(message["timestamp"])),
+    )
+
+
+def parse_whatsapp_entry(entry: dict[str, Any], phone_number_id: str) -> Iterator[Inbound]:
+    """Texts sent to our number; statuses and other types are skipped, as is a bad element."""
+    for change in entry.get("changes", []):
+        try:
+            value = change["value"]
+            if change["field"] != "messages" or value["metadata"]["phone_number_id"] != (
+                phone_number_id
+            ):
+                continue
+            messages = value.get("messages", [])
+        except (AttributeError, KeyError, TypeError):
+            continue
+        for message in messages:
+            try:
+                found = _whatsapp_message(value, message)
+            except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
+                continue
+            if found is not None:
+                yield found
+
+
+async def ingest_whatsapp(tenant_id: UUID, phone_number_id: str, entry: dict[str, Any]) -> None:
+    found = list(parse_whatsapp_entry(entry, phone_number_id))
+    if found:
+        await _store(tenant_id, None, found)
 
 
 async def receive_whatsapp(tenant_id: UUID, phone: str, name: str, text: str) -> None:

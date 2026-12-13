@@ -190,6 +190,12 @@ Mise en route : `uv run alembic upgrade head` (migration `0009`) **avant** de re
 - WhatsApp (connecteur simule, `CONNECTORS_MODE=fake`) : `uv run python -m app.scripts.simulate_whatsapp +224620000099 "Mariama" "C'est combien ?"`.
 - Limites : sans invitation envoyee, une personne qui commente puis ecrit en prive donne deux fiches ; WhatsApp n'est pas rapproche de Facebook. La fiche n'est pas modifiable a la main. Le rattachement par `recipient_id` n'est pas verifie sur une vraie page.
 
+## Etape 2.1 bis : reception WhatsApp
+
+- `/webhooks/meta` accepte aussi l'objet `whatsapp_business_account` (meme signature, meme stockage idempotent, traitement par le worker). Les textes recus sur `WHATSAPP_PHONE_NUMBER_ID` sont rattaches au tenant `WHATSAPP_TENANT_SLUG` (V1 mono-tenant) et suivent le parcours Messenger : prospect, qualification, reponse en validation, relances. Statuts et messages non texte sont ignores.
+- L'envoi reutilise le connecteur reel et la fenetre de 24 h existants. Configuration Meta : `docs/SETUP_META_TIKTOK.md` §1.4 bis.
+- Tests : `tests/integration/test_whatsapp_webhook.py`. Reste a tester en reel : reception d'un vrai message sur le numero.
+
 ## Etape 2.2 : relances planifiees
 
 Mise en route : `uv run alembic upgrade head` (migration `0010`) **avant** de redemarrer l'API puis le worker. Aucune nouvelle variable ni dependance.
