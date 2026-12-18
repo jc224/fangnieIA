@@ -8,3 +8,9 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+# Historique Claude Code et exports (peuvent contenir des secrets)
+claude-history*.zip
+*.jsonl
+.claude/settings.local.json
+.env.*
+!.env.example

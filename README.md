@@ -303,3 +303,7 @@ Le p95 mesure par Locust n'inclut pas la latence de Claude. Releve local du 13 d
 
 - Le produit s'appelle Fangnie : interface, manifest PWA, pages legales, notifications, prompts (toujours figes), donnees de demonstration et titre FastAPI. Les identifiants techniques (`fangni_*`, `FANGNI_*`, cookie, image) ne changent pas. Un jeu de demonstration deja cree garde l'ancien nom.
 - `frontend/{confidentialite,conditions,suppression-donnees}.html` restent des brouillons : les passages `[A VALIDER]` et `[A COMPLETER]` sont a trancher avant publication.
+
+## Autre ordinateur
+
+Pour cloner, demarrer et reprendre Claude Code sur une autre machine : `docs/NOUVEL_ORDINATEUR.md` (historique Claude : `docs/HISTORIQUE_CLAUDE.md`, etat courant : `docs/ETAT_DU_PROJET.md`, script `scripts/claude-history.ps1`).
