@@ -45,13 +45,14 @@ def _is_transient(error: anthropic.APIError) -> bool:
     return isinstance(error, anthropic.APIConnectionError)
 
 
-async def _create(
+async def send(
     model: str,
     system: str,
     messages: list[MessageParam],
     max_tokens: int,
     tools: list[ToolParam] | None,
 ) -> Message:
+    """One raw call, neither journalled nor capped: the application uses create_message."""
     settings = get_settings()
     if not settings.anthropic_api_key:
         raise LlmUnavailable
@@ -71,6 +72,15 @@ async def _create(
     return response
 
 
+def usage_of(response: Message) -> costs.Usage:
+    return costs.Usage(
+        input_tokens=response.usage.input_tokens,
+        output_tokens=response.usage.output_tokens,
+        cache_write_tokens=response.usage.cache_creation_input_tokens or 0,
+        cache_read_tokens=response.usage.cache_read_input_tokens or 0,
+    )
+
+
 async def _journal(
     tenant_id: UUID,
     agent: str,
@@ -80,12 +90,7 @@ async def _journal(
     latency_ms: int,
     agent_run_id: UUID | None,
 ) -> None:
-    usage = costs.Usage(
-        input_tokens=response.usage.input_tokens,
-        output_tokens=response.usage.output_tokens,
-        cache_write_tokens=response.usage.cache_creation_input_tokens or 0,
-        cache_read_tokens=response.usage.cache_read_input_tokens or 0,
-    )
+    usage = usage_of(response)
     cost = costs.cost_usd(model, usage)
     async with tenant_session(tenant_id) as db:
         db.add(
@@ -134,7 +139,7 @@ async def create_message(
             raise RuntimeError(f"no price known for model {model}")
         started = time.monotonic()
         try:
-            response = await _create(model, system, messages, max_tokens, tools)
+            response = await send(model, system, messages, max_tokens, tools)
         except anthropic.APIError as error:
             if not _is_transient(error):
                 raise

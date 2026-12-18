@@ -19,6 +19,12 @@ AGENT = "orchestrator"
 SYSTEM_PROMPT = (Path(__file__).parent / "prompts" / "assistant.md").read_text(encoding="utf-8")
 
 
+def build_prompt(messages: list[ChatMessage]) -> str:
+    exchanges = json.dumps([one.model_dump() for one in messages], ensure_ascii=False)
+    now = datetime.now(UTC).strftime("%A %Y-%m-%d %H:%M")
+    return f"Date à Conakry : {now}.\nÉchanges, le dernier est à traiter (JSON) :\n{exchanges}"
+
+
 async def answer(tenant_id: UUID, messages: list[ChatMessage], *, owner: bool) -> ChatReply:
     """Figures and tasks belong to the owner: a member only reads the prospects."""
     # Only the amounts written by the person or returned by a tool may be repeated.
@@ -26,15 +32,13 @@ async def answer(tenant_id: UUID, messages: list[ChatMessage], *, owner: bool) -
     helpers: tuple[Tool, ...] = (lister_prospects(tenant_id, amounts),)
     if owner:
         helpers += (consulter_indicateurs(tenant_id, amounts), creer_tache(tenant_id))
-    exchanges = json.dumps([one.model_dump() for one in messages], ensure_ascii=False)
-    now = datetime.now(UTC).strftime("%A %Y-%m-%d %H:%M")
     saved: list[ChatReply] = []
     await run_agent(
         tenant_id,
         agent=AGENT,
         trigger="chat.reply",
         system=SYSTEM_PROMPT,
-        prompt=f"Date à Conakry : {now}.\nÉchanges, le dernier est à traiter (JSON) :\n{exchanges}",
+        prompt=build_prompt(messages),
         tool=repondre(amounts, saved),
         helpers=helpers,
         max_tokens=2000,

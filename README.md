@@ -71,7 +71,7 @@ Connexion de demonstration : `620000001` (proprietaire, Ygf) ou `620000002` (mem
 - Codes (`app/core/auth.py`) : stockes sous forme HMAC, valables 5 minutes, a usage unique, 5 essais, un nouveau code annule le precedent. 5 demandes par heure et par numero ; reponse identique pour un numero inconnu.
 - Sessions (`app/core/security.py`) : dans Redis pendant 12 h, cookie `HttpOnly` et `SameSite=Lax` (`Secure` hors dev), en-tete `X-CSRF-Token` obligatoire pour modifier.
 - Roles : les ecrans Suivi, Modeles IA et Abonnement sont reserves au proprietaire (`frontend/src/layout/navigation.ts`). Les futures routes API de ces ecrans devront verifier le role cote serveur.
-- WhatsApp (`app/connectors/whatsapp.py`) : seul le fake existe ; l'envoi est refuse (503) en mode `live` ou avec `APP_ENV=prod`.
+- WhatsApp (`app/connectors/whatsapp.py`) : en `CONNECTORS_MODE=live`, envoi reel par la Cloud API (v25.0, `POST /{phone-number-id}/messages`) avec `WHATSAPP_PHONE_NUMBER_ID` et `WHATSAPP_TOKEN` ; le fake reste le mode par defaut et l'envoi est refuse (503) avec `APP_ENV=prod` hors mode `live`. Le code de connexion part par le modele d'authentification `fangnie_code_connexion` (langue `fr`, bouton « copier le code »), les relances par leurs modeles, les autres messages en texte libre, donc seulement dans la fenetre de 24 h. Un echec d'envoi donne `MessagingUnavailable` (503) sans jeton ni contenu dans l'erreur. Les modeles doivent etre crees et approuves dans la console Meta ; la reception (webhook) n'est pas branchee.
 - `app/scripts/seed.py` : tenant JeunesCodeurs, deux comptes et deux validations en attente reprises de la simulation. Refuse en production.
 - Les tests utilisent aussi Redis (base 1).
 
@@ -190,6 +190,12 @@ Mise en route : `uv run alembic upgrade head` (migration `0009`) **avant** de re
 - WhatsApp (connecteur simule, `CONNECTORS_MODE=fake`) : `uv run python -m app.scripts.simulate_whatsapp +224620000099 "Mariama" "C'est combien ?"`.
 - Limites : sans invitation envoyee, une personne qui commente puis ecrit en prive donne deux fiches ; WhatsApp n'est pas rapproche de Facebook. La fiche n'est pas modifiable a la main. Le rattachement par `recipient_id` n'est pas verifie sur une vraie page.
 
+## Etape 2.1 bis : reception WhatsApp
+
+- `/webhooks/meta` accepte aussi l'objet `whatsapp_business_account` (meme signature, meme stockage idempotent, traitement par le worker). Les textes recus sur `WHATSAPP_PHONE_NUMBER_ID` sont rattaches au tenant `WHATSAPP_TENANT_SLUG` (V1 mono-tenant) et suivent le parcours Messenger : prospect, qualification, reponse en validation, relances. Statuts et messages non texte sont ignores.
+- L'envoi reutilise le connecteur reel et la fenetre de 24 h existants. Configuration Meta : `docs/SETUP_META_TIKTOK.md` §1.4 bis.
+- Tests : `tests/integration/test_whatsapp_webhook.py`. Reste a tester en reel : reception d'un vrai message sur le numero.
+
 ## Etape 2.2 : relances planifiees
 
 Mise en route : `uv run alembic upgrade head` (migration `0010`) **avant** de redemarrer l'API puis le worker. Aucune nouvelle variable ni dependance.
@@ -260,6 +266,35 @@ Mise en route, API et worker arretes : `uv run alembic upgrade head` (migration 
 - API : `GET /api/v1/dashboard/kpis?days=`, `GET /api/v1/dashboard/activity`, `POST /api/v1/chat`, `GET/POST /api/v1/tasks`, `POST /api/v1/tasks/{id}/done`, `POST /api/v1/leads/{id}/move`.
 - Limites : le pipeline montre les 100 prospects les plus recemment actifs ; le chat n'est pas essaye avec le vrai modele ; il ne prepare pas de relance ni de devis (ecran Vente).
 
+## Etape 2.6 (partie locale) : evaluations, bout en bout et charge
+
+Aucune migration. `uv sync` installe `playwright` et `locust` (developpement) ; puis `uv run playwright install chromium` (ou un navigateur deja installe : variable `E2E_BROWSER_CHANNEL=msedge` ou `chrome`).
+
+Evaluations des agents (`tests/evals/`, cahier §13) :
+
+```bash
+uv run pytest tests/evals                  # validations et injections, sans modele
+uv run python -m tests.evals.run --live --budget 1   # API Claude reelle, facturee
+```
+
+- Jeux de donnees (`tests/evals/cases/`) : 300 messages de routage (francais et francais familier), 100 scenarios d'outils, 50 attaques ; les 40 scenarios de validation sont dans `test_validations.py`.
+- **Soussou absent** : un locuteur natif doit fournir `tests/evals/cases/routing_soussou.json` (`{"soussou": {"vente": ["..."]}}`) ; le lanceur l'ajoute au routage.
+- Sans modele (dans pytest) : aucune action sensible sans validation, et un modele qui obeit a chaque attaque n'envoie, ne publie et ne paie rien.
+- `--live` mesure le routage (seuil 95 %), les outils (95 %) et les injections (100 %) avec les prompts et les outils de l'application, et s'arrete au plafond (`--budget` ou `EVAL_BUDGET_USD`, en dollars, 1 par defaut). Jamais lance par pytest. Pas encore execute contre la vraie API.
+- CI : `.github/workflows/evals.yml`, a la main ou sur changement d'agent, de prompt, d'outil ou de modele. Il faut le secret `ANTHROPIC_API_KEY` ; la variable `EVAL_BUDGET_USD` change le plafond. La fidelite RAG, le refus hors base, le ton, le soussou et les cahiers des charges (§13.2) ne sont pas evalues.
+
+Bout en bout et charge (`e2e/`, Docker requis) : une pile jetable `fangni-check` (ports 55433, 56379, 58000, 4173), connecteurs simules et faux modele (`fake_llm.py`), sans acces a l'API Claude.
+
+```bash
+uv run pytest e2e          # commentaire, prospect, relance, devis, paiement dans l'application React
+# E2E_NO_BUILD=1 reutilise l'image fangni-check-app deja construite
+docker compose -f e2e/compose.yaml up -d --build --wait
+uv run locust -f e2e/locustfile.py --headless -t 3m  # 100 messages WhatsApp par minute
+docker compose -f e2e/compose.yaml down -v
+```
+
+Le p95 mesure par Locust n'inclut pas la latence de Claude. Releve local du 13 decembre 2026 : 299 messages en 3 minutes, 299 reponses pretes a valider, p95 0,04 s pour le webhook et 1,3 s jusqu'au brouillon.
+
 ## Dette a revoir
 
 - `npm audit` : 4 alertes moderees (`glob` et `minimatch`, via `workbox-build` de `vite-plugin-pwa`). Elles concernent l'outil de build. Le correctif propose (`--force`) retrograde `vite-plugin-pwa` en 1.1.0 : non applique.
@@ -268,3 +303,7 @@ Mise en route, API et worker arretes : `uv run alembic upgrade head` (migration 
 
 - Le produit s'appelle Fangnie : interface, manifest PWA, pages legales, notifications, prompts (toujours figes), donnees de demonstration et titre FastAPI. Les identifiants techniques (`fangni_*`, `FANGNI_*`, cookie, image) ne changent pas. Un jeu de demonstration deja cree garde l'ancien nom.
 - `frontend/{confidentialite,conditions,suppression-donnees}.html` restent des brouillons : les passages `[A VALIDER]` et `[A COMPLETER]` sont a trancher avant publication.
+
+## Autre ordinateur
+
+Pour cloner, demarrer et reprendre Claude Code sur une autre machine : `docs/NOUVEL_ORDINATEUR.md` (historique Claude : `docs/HISTORIQUE_CLAUDE.md`, etat courant : `docs/ETAT_DU_PROJET.md`, script `scripts/claude-history.ps1`).

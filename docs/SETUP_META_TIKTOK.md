@@ -53,6 +53,13 @@ Points à surveiller :
 4. Passer l'application en mode Live pour recevoir les notifications réelles [NV pour les pages : exigence explicite dans les documentations Instagram et WhatsApp, et annonce Meta de 2019][live].
 5. En développement, le proxy Vite transmet `/api` et `/webhooks` : un tunnel peut viser le port 5173. En production, Caddy doit router `/api` et `/webhooks` sur le même domaine (`docs/ARCHITECTURE.md` §8 ; le Caddyfile n'existe pas encore).
 
+### 1.4 bis Webhook WhatsApp
+
+1. Console Meta, produit WhatsApp, Configuration : URL de rappel `<DOMAINE>/webhooks/meta` (la même que pour les pages) et le même jeton de vérification `META_WEBHOOK_VERIFY_TOKEN`. Les webhooks WhatsApp utilisent le même secret d'application (`META_APP_SECRET`) pour la signature `X-Hub-Signature-256`.
+2. Dans « Champs du webhook » du produit WhatsApp, s'abonner au champ `messages` (textes reçus et statuts).
+3. Renseigner `WHATSAPP_PHONE_NUMBER_ID` (identifiant du numéro, pas le numéro) et `WHATSAPP_TENANT_SLUG` (slug du tenant qui possède ce numéro).
+4. Seuls les textes sont traités ; statuts et autres types sont ignorés. Une réponse n'est possible que dans les 24 h après le dernier message ; au-delà, seuls les modèles approuvés sont envoyés (relances).
+
 ### 1.5 Vérification d'entreprise et revue
 
 1. Tant que seules des personnes ayant un rôle sur l'application l'utilisent (l'accès « Standard »), ni revue ni vérification [V][access]. La page Fangnie peut donc être gérée ainsi. La page Messenger confirme qu'aucune revue n'est requise pour n'envoyer et recevoir que les messages de sa propre page [V][msg].

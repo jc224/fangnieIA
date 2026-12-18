@@ -1,0 +1,34 @@
+# Evaluations of the agents against the real API (billed), on a change of prompt, tool or model.
+name: Evals
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app/agents/**"
+      - "app/schemas/**"
+      - "app/core/llm.py"
+      - "app/config.py"
+      - "tests/evals/**"
+  pull_request:
+    paths:
+      - "app/agents/**"
+      - "app/schemas/**"
+      - "app/core/llm.py"
+      - "app/config.py"
+      - "tests/evals/**"
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run python -m tests.evals.run --live
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # US dollars; set the variable EVAL_BUDGET_USD to change the cap.
+          EVAL_BUDGET_USD: ${{ vars.EVAL_BUDGET_USD || '1' }}

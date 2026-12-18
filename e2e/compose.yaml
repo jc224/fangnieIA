@@ -1,0 +1,93 @@
+# Disposable stack of the end-to-end and load tests: fake connectors, fake model, no volume kept.
+# Also gives pytest a throwaway PostgreSQL (55433) and Redis (56379).
+name: fangni-check
+
+x-app: &app
+  image: fangni-check-app
+  volumes:
+    - .:/srv/e2e:ro
+    - data:/srv/data
+  environment:
+    APP_ENV: dev
+    CONNECTORS_MODE: fake
+    APP_BASE_URL: http://localhost:4173
+    API_BASE_URL: http://localhost:8000
+    SECRET_KEY: disposable-secret-key-of-the-test-stack
+    TOKEN_ENC_KEY: ZGlzcG9zYWJsZS1rZXktb2YtdGhlLXRlc3Qtc3RhY2s=
+    DATABASE_URL: postgresql+asyncpg://fangni_app:change_me@db:5432/fangni
+    DATABASE_OWNER_URL: postgresql+psycopg://fangni_owner:change_me@db:5432/fangni
+    DATABASE_PLATFORM_URL: postgresql+asyncpg://fangni_platform:change_me@db:5432/fangni
+    REDIS_URL: redis://redis:6379/0
+    DATA_DIR: /srv/data
+    # The only model this stack can reach is the fake one.
+    ANTHROPIC_API_KEY: fake-key
+    ANTHROPIC_BASE_URL: http://llm:8080
+    META_APP_SECRET: test-app-secret
+    META_WEBHOOK_VERIFY_TOKEN: test-verify-token
+    WHATSAPP_PHONE_NUMBER_ID: "100000000000001"
+    WHATSAPP_TENANT_SLUG: jeunescodeurs
+    DJOMY_SECRET: test-djomy-secret
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: fangni
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "55433:5432"
+    volumes:
+      - ../docker/initdb:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: the server only listens there once the initialisation is over.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d fangni"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "56379:6379"
+    tmpfs:
+      - /data
+
+  llm:
+    <<: *app
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    command: python /srv/e2e/fake_llm.py
+
+  migrate:
+    <<: *app
+    command: sh -c "alembic upgrade head && python -m app.scripts.seed"
+    depends_on:
+      db:
+        condition: service_healthy
+      llm:
+        condition: service_started
+
+  api:
+    <<: *app
+    ports:
+      - "58000:8000"
+    depends_on:
+      redis:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *app
+    command: arq app.worker.WorkerSettings
+    depends_on:
+      redis:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  data:

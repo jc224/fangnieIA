@@ -10,12 +10,14 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.core import inbound, payments
 from app.core.queue import enqueue
 from app.db import platform_session
-from app.models import Payment, SocialAccount, WebhookEvent
+from app.models import Payment, SocialAccount, Tenant, WebhookEvent
 
 PAYLOAD_RETENTION = timedelta(days=7)
+WHATSAPP_OBJECT = "whatsapp_business_account"
 
 
 async def _store(source: str, key: str, payload: dict[str, Any]) -> UUID | None:
@@ -46,7 +48,8 @@ async def receive_meta_entries(kind: str, entries: list[Any]) -> None:
     for entry in entries:
         payload = {"object": kind, "entry": entry}
         canonical = json.dumps(payload, sort_keys=True)
-        await _receive("meta", hashlib.sha256(canonical.encode()).hexdigest(), payload)
+        source = "whatsapp" if kind == WHATSAPP_OBJECT else "meta"
+        await _receive(source, hashlib.sha256(canonical.encode()).hexdigest(), payload)
 
 
 async def receive_djomy_event(event_id: str, event: dict[str, Any]) -> None:
@@ -70,6 +73,21 @@ async def _process_meta(
     event.error = None if event.tenant_id else "unknown_account"
 
 
+async def _process_whatsapp(
+    session: AsyncSession, event: WebhookEvent, payload: dict[str, Any]
+) -> None:
+    """Only the configured number is ours; its tenant is the one named in the settings."""
+    settings = get_settings()
+    entry = payload["entry"]
+    if settings.whatsapp_phone_number_id and settings.whatsapp_tenant_slug:
+        event.tenant_id = await session.scalar(
+            select(Tenant.id).where(Tenant.slug == settings.whatsapp_tenant_slug)
+        )
+    if event.tenant_id and isinstance(entry, dict):
+        await inbound.ingest_whatsapp(event.tenant_id, settings.whatsapp_phone_number_id, entry)
+    event.error = None if event.tenant_id else "unknown_account"
+
+
 async def _process_djomy(
     session: AsyncSession, event: WebhookEvent, payload: dict[str, Any]
 ) -> None:
@@ -85,6 +103,9 @@ async def _process_djomy(
         await payments.confirm(found.tenant_id, found.id)
 
 
+PROCESSORS = {"meta": _process_meta, "whatsapp": _process_whatsapp, "djomy": _process_djomy}
+
+
 async def process_webhook_event(event_id: UUID) -> None:
     async with platform_session() as session:
         event = await session.scalar(
@@ -94,7 +115,7 @@ async def process_webhook_event(event_id: UUID) -> None:
         )
         if event is None or event.payload is None:
             return
-        process = _process_djomy if event.source == "djomy" else _process_meta
+        process = PROCESSORS[event.source]
         await process(session, event, event.payload)
         event.processed_at = func.now()
 
