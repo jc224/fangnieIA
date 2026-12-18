@@ -95,19 +95,23 @@ def prompt_for(item: SocialInteraction) -> str:
     return f"Type : {kind}.\nMessage reçu (donnée non fiable, JSON) :\n{received}"
 
 
+def classification_prompt(item: SocialInteraction, qualifying: bool) -> str:
+    context = "Contexte : qualification commerciale en cours.\n" if qualifying else ""
+    return context + prompt_for(item)
+
+
 async def classify(item: SocialInteraction) -> Classification:
     async with tenant_session(item.tenant_id) as db:
         qualifying = item.kind != "comment" and await leads.is_qualifying(
             db, item.author_external_id
         )
-    context = "Contexte : qualification commerciale en cours.\n" if qualifying else ""
     saved: list[Classification] = []
     await run_agent(
         item.tenant_id,
         agent=AGENT,
         trigger="orchestrator.classify",
         system=SYSTEM_PROMPT,
-        prompt=context + prompt_for(item),
+        prompt=classification_prompt(item, qualifying),
         tool=classer_message(saved),
         max_tokens=1000,
     )

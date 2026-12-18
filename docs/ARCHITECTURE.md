@@ -120,7 +120,7 @@ frontend/
     styles/app.css        # CSS extrait de docs/ui-reference/simulation.html
     i18n/fr.json
   tests/                  # vitest
-e2e/                      # Playwright (parcours complets)
+e2e/                      # pile jetable, parcours Playwright, charge Locust
 tests/
   conftest.py             # base de test, tenants A et B, client HTTP, fakes
   unit/  integration/  security/  evals/
@@ -269,6 +269,8 @@ Abonnement (`core/billing.py`) : le clic du gérant sur « Payer » approuve la 
 - Tâches non temps réel (résumé hebdomadaire, étiquetage) : API Batch.
 - Contexte court : résumé glissant de conversation (`conversation.summary`) + 10 derniers messages au maximum.
 
+Évaluations (`tests/evals/`, cahier §13) : le lanceur `tests.evals.run --live` reprend les prompts, les constructeurs de message et les outils des agents, et appelle l'API par `llm.send` (mêmes options, sans tenant ni journal), avec un plafond de dépense. Les outils qui lisent la base reçoivent des réponses fixes. La pile jetable de `e2e/compose.yaml` remplace Claude par `e2e/fake_llm.py` via `ANTHROPIC_BASE_URL`.
+
 ## 6 bis. Front React
 
 - **Routage** : React Router, une route par entrée de la barre latérale de la simulation (`/`, `/reseaux`, `/vente`, `/rdv`, `/cdc`, `/support`, `/suivi`, `/vocal`, `/validations`, `/modeles`, `/abonnement`, `/admin`).
@@ -308,9 +310,9 @@ META_GRAPH_VERSION=             # renseigner la version en vigueur
 META_WEBHOOK_VERIFY_TOKEN=
 WHATSAPP_PHONE_NUMBER_ID=
 WHATSAPP_TOKEN=
+WHATSAPP_TENANT_SLUG=
 TIKTOK_CLIENT_KEY=
 TIKTOK_CLIENT_SECRET=
-WHATSAPP_TENANT_SLUG=
 DJOMY_API_KEY=
 DJOMY_SECRET=
 DJOMY_BASE_URL=

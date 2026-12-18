@@ -34,6 +34,24 @@ def _context(profile: BusinessProfile) -> str:
     return f"Profil de l'entreprise (JSON) :\n{profile.model_dump_json()}"
 
 
+def draft_prompt(profile: BusinessProfile, request: DraftRequest) -> str:
+    return (
+        f"{_context(profile)}\n\nRédige une publication. Réseau : {request.platform}. "
+        f"Thème : {request.theme}. Ton : {request.tone}."
+    )
+
+
+def caption_prompt(profile: BusinessProfile, description: str) -> str:
+    return (
+        f"{_context(profile)}\n\nPropose la légende et les hashtags d'une vidéo TikTok. "
+        f"Description de la vidéo donnée par l'utilisateur :\n{description}"
+    )
+
+
+def reply_prompt(profile: BusinessProfile, received: str) -> str:
+    return f"{_context(profile)}\n\n{received}"
+
+
 async def generate_week(tenant_id: UUID, trigger: str) -> list[SocialPost]:
     """Plan the seven days that start tomorrow, which is next week on Sunday evening."""
     profile = await _profile(tenant_id)
@@ -57,16 +75,12 @@ async def generate_week(tenant_id: UUID, trigger: str) -> list[SocialPost]:
 async def draft_post(tenant_id: UUID, request: DraftRequest) -> SocialPost:
     profile = await _profile(tenant_id)
     saved: list[SocialPost] = []
-    prompt = (
-        f"{_context(profile)}\n\nRédige une publication. Réseau : {request.platform}. "
-        f"Thème : {request.theme}. Ton : {request.tone}."
-    )
     await run_agent(
         tenant_id,
         agent=AGENT,
         trigger="social.draft",
         system=SYSTEM_PROMPT,
-        prompt=prompt,
+        prompt=draft_prompt(profile, request),
         tool=rediger_publication(tenant_id, profile, request, saved),
         writer=request.careful,
     )
@@ -77,16 +91,12 @@ async def caption_video(tenant_id: UUID, post_id: UUID, description: str) -> Soc
     """The model does not see the video: it writes from the description given."""
     profile = await _profile(tenant_id)
     await social_content.editable_video_post(tenant_id, post_id)
-    prompt = (
-        f"{_context(profile)}\n\nPropose la légende et les hashtags d'une vidéo TikTok. "
-        f"Description de la vidéo donnée par l'utilisateur :\n{description}"
-    )
     await run_agent(
         tenant_id,
         agent=AGENT,
         trigger="social.caption",
         system=SYSTEM_PROMPT,
-        prompt=prompt,
+        prompt=caption_prompt(profile, description),
         tool=proposer_legende(tenant_id, profile, post_id),
     )
     return await social_content.editable_video_post(tenant_id, post_id)
@@ -101,7 +111,7 @@ async def draft_reply(tenant_id: UUID, received: str) -> str:
         agent=AGENT,
         trigger="social.reply",
         system=REPLY_PROMPT,
-        prompt=f"{_context(profile)}\n\n{received}",
+        prompt=reply_prompt(profile, received),
         tool=proposer_reponse(profile, saved),
         max_tokens=2000,
     )

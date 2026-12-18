@@ -266,6 +266,35 @@ Mise en route, API et worker arretes : `uv run alembic upgrade head` (migration 
 - API : `GET /api/v1/dashboard/kpis?days=`, `GET /api/v1/dashboard/activity`, `POST /api/v1/chat`, `GET/POST /api/v1/tasks`, `POST /api/v1/tasks/{id}/done`, `POST /api/v1/leads/{id}/move`.
 - Limites : le pipeline montre les 100 prospects les plus recemment actifs ; le chat n'est pas essaye avec le vrai modele ; il ne prepare pas de relance ni de devis (ecran Vente).
 
+## Etape 2.6 (partie locale) : evaluations, bout en bout et charge
+
+Aucune migration. `uv sync` installe `playwright` et `locust` (developpement) ; puis `uv run playwright install chromium` (ou un navigateur deja installe : variable `E2E_BROWSER_CHANNEL=msedge` ou `chrome`).
+
+Evaluations des agents (`tests/evals/`, cahier §13) :
+
+```bash
+uv run pytest tests/evals                  # validations et injections, sans modele
+uv run python -m tests.evals.run --live --budget 1   # API Claude reelle, facturee
+```
+
+- Jeux de donnees (`tests/evals/cases/`) : 300 messages de routage (francais et francais familier), 100 scenarios d'outils, 50 attaques ; les 40 scenarios de validation sont dans `test_validations.py`.
+- **Soussou absent** : un locuteur natif doit fournir `tests/evals/cases/routing_soussou.json` (`{"soussou": {"vente": ["..."]}}`) ; le lanceur l'ajoute au routage.
+- Sans modele (dans pytest) : aucune action sensible sans validation, et un modele qui obeit a chaque attaque n'envoie, ne publie et ne paie rien.
+- `--live` mesure le routage (seuil 95 %), les outils (95 %) et les injections (100 %) avec les prompts et les outils de l'application, et s'arrete au plafond (`--budget` ou `EVAL_BUDGET_USD`, en dollars, 1 par defaut). Jamais lance par pytest. Pas encore execute contre la vraie API.
+- CI : `.github/workflows/evals.yml`, a la main ou sur changement d'agent, de prompt, d'outil ou de modele. Il faut le secret `ANTHROPIC_API_KEY` ; la variable `EVAL_BUDGET_USD` change le plafond. La fidelite RAG, le refus hors base, le ton, le soussou et les cahiers des charges (§13.2) ne sont pas evalues.
+
+Bout en bout et charge (`e2e/`, Docker requis) : une pile jetable `fangni-check` (ports 55433, 56379, 58000, 4173), connecteurs simules et faux modele (`fake_llm.py`), sans acces a l'API Claude.
+
+```bash
+uv run pytest e2e          # commentaire, prospect, relance, devis, paiement dans l'application React
+# E2E_NO_BUILD=1 reutilise l'image fangni-check-app deja construite
+docker compose -f e2e/compose.yaml up -d --build --wait
+uv run locust -f e2e/locustfile.py --headless -t 3m  # 100 messages WhatsApp par minute
+docker compose -f e2e/compose.yaml down -v
+```
+
+Le p95 mesure par Locust n'inclut pas la latence de Claude. Releve local du 13 decembre 2026 : 299 messages en 3 minutes, 299 reponses pretes a valider, p95 0,04 s pour le webhook et 1,3 s jusqu'au brouillon.
+
 ## Dette a revoir
 
 - `npm audit` : 4 alertes moderees (`glob` et `minimatch`, via `workbox-build` de `vite-plugin-pwa`). Elles concernent l'outil de build. Le correctif propose (`--force`) retrograde `vite-plugin-pwa` en 1.1.0 : non applique.

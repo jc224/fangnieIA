@@ -5,6 +5,10 @@ import { defineConfig } from "vitest/config";
 // Static pages that Meta and TikTok must be able to read without logging in.
 const LEGAL_PAGES = ["confidentialite", "conditions", "suppression-donnees"];
 
+// Set by the end-to-end test, whose API listens on another port.
+declare const process: { env: Record<string, string | undefined> };
+const API = process.env.API_PROXY ?? "http://localhost:8000";
+
 export default defineConfig({
   build: {
     rolldownOptions: {
@@ -44,8 +48,8 @@ export default defineConfig({
   ],
   server: {
     proxy: {
-      "/api": "http://localhost:8000",
-      "/webhooks": "http://localhost:8000",
+      "/api": API,
+      "/webhooks": API,
     },
   },
   test: {
