@@ -11,6 +11,12 @@ from decimal import Decimal
 from app.schemas.social import BusinessProfile
 
 AMOUNT = re.compile(r"(\d[\d\s.,]*)(?:GNF|FG\b|francs?\b)", re.IGNORECASE)
+# A whole number of 4 digits or more, written without separator, followed by its currency.
+PLAIN_AMOUNT = re.compile(
+    r"(?<![\d.,+])(?<!\d[ \u00a0\u202f])(?P<digits>\d{4,})(?![.,]\d)"
+    r"(?=\s*(?:GNF|FG\b|francs?\b))",
+    re.IGNORECASE,
+)
 # "3,5 millions" or "350 mille".
 SPOKEN_AMOUNT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(milliard|million|mille)s?\b", re.IGNORECASE)
 MULTIPLIERS = {"mille": 10**3, "million": 10**6, "milliard": 10**9}
@@ -58,6 +64,11 @@ def prices(text: str) -> set[int]:
     rest = SPOKEN_AMOUNT.sub(" ", text)
     written = [*AMOUNT.findall(rest), *BARE_AMOUNT.findall(rest)]
     return found | {int(digits) for one in written if (digits := re.sub(r"\D", "", one))}
+
+
+def format_amounts(text: str) -> str:
+    """Groups the thousands of the plain amounts, such as "3500000 GNF" into "3 500 000 GNF"."""
+    return PLAIN_AMOUNT.sub(lambda found: f"{int(found['digits']):,}".replace(",", "\u00a0"), text)
 
 
 def _noun_before(folded: str, position: int) -> str:

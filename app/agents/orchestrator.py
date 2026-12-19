@@ -18,7 +18,7 @@ from app.agents import sales, social
 from app.agents.base import run_agent
 from app.agents.tools.inbound_tools import Classification, classer_message
 from app.core import catalog, leads, replies, social_content
-from app.core.claims import prices
+from app.core.claims import format_amounts, prices
 from app.core.replies import Outcome
 from app.db import tenant_session
 from app.models import SocialInteraction
@@ -145,7 +145,7 @@ async def _draft(item: SocialInteraction, outcome: Outcome) -> Outcome:
     if await _quotes_unknown_price(item, draft):
         return replace(outcome, reason="unknown_amount", action=None)
     async with tenant_session(item.tenant_id) as db:
-        return replace(outcome, draft=await replies.with_welcome(db, item, draft))
+        return replace(outcome, draft=await replies.with_welcome(db, item, format_amounts(draft)))
 
 
 async def _decide(item: SocialInteraction) -> Outcome:

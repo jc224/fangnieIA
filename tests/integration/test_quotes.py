@@ -220,6 +220,17 @@ async def test_a_catalog_price_may_be_proposed(page: kit.Page, claude: kit.FakeC
     assert "3 500 000 GNF" in request.draft
 
 
+async def test_a_plain_amount_is_grouped_in_the_draft(
+    page: kit.Page, claude: kit.FakeClaude
+) -> None:
+    await _product(page, **SITE)
+    claude.answers = ["Le site est à 3500000 GNF."]
+    await _write(page, "C'est combien ?")
+
+    [request] = await kit.requests(page.tenant_id)
+    assert "3\u00a0500\u00a0000 GNF" in request.draft
+
+
 class Seller(kit.FakeClaude):
     """The sales agent looks the product up, reads its price and prepares the quote."""
 

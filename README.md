@@ -223,6 +223,7 @@ WeasyPrint a besoin de bibliotheques systeme (Pango). Sans elles, l'application 
 - Envoi (`app/core/quote_sending.py`) : demande `send_quote` ; rien ne part sans approbation. Le PDF est envoye sur WhatsApp (simule) ou Messenger, dans les 24 h suivant le dernier message prive du prospect ; sinon le devis passe a « non envoye » et reste telechargeable. Une fois envoye, le prospect passe a « Devis envoye » et les relances sont planifiees.
 - La fausse demande de devis du jeu de demonstration est retiree (aucun devis derriere elle) ; si elle existe encore dans une base, la refuser.
 - Prix inventes : toute reponse proposee (commentaire ou message) contenant un montant absent du profil, du catalogue et des devis du prospect est bloquee et transferee a une personne.
+- Presentation des montants : un montant ecrit sans separateur (`3500000 GNF`) est regroupe par milliers (`3 500 000 GNF`) dans la reponse proposee, apres le controle des prix.
 - API : `GET/POST /api/v1/catalog/products`, `PUT /api/v1/catalog/products/{id}`, `POST /api/v1/catalog/import` (fichier brut), `GET/PUT /api/v1/catalog/quote-settings`, `GET/POST /api/v1/quotes`, `GET /api/v1/quotes/{id}/pdf`.
 - Limites : le controle des montants ne verifie pas qu'un prix du catalogue est attribue au bon produit, et ne lit pas les montants ecrits en toutes lettres ; pas de taxe ni de remise ; envoi sur Messenger non essaye sur une vraie page ; les devis et le nom du client qu'ils portent ne sont pas effaces par la purge de conservation (a trancher).
 
