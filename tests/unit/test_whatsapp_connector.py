@@ -16,6 +16,7 @@ def live(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CONNECTORS_MODE", "live")
     monkeypatch.setenv("WHATSAPP_PHONE_NUMBER_ID", "123")
     monkeypatch.setenv("WHATSAPP_TOKEN", "secret-token")
+    monkeypatch.setenv("WHATSAPP_LOGIN_TEMPLATE", "fangnie_code_connexion")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
@@ -37,6 +38,19 @@ async def test_login_code_uses_the_authentication_template(live: None) -> None:
     assert template["language"] == {"code": "fr"}
     button = template["components"][1]
     assert button["sub_type"] == "url" and button["parameters"][0]["text"] == "123456"
+
+
+@respx.mock
+async def test_login_code_falls_back_to_free_text(
+    live: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("WHATSAPP_LOGIN_TEMPLATE", "")
+    get_settings.cache_clear()
+    route = respx.post(MESSAGES).respond(200, json={})
+    await get_whatsapp().send_login_code("+224620000001", "123456")
+    body = sent(route)
+    assert body["type"] == "text"
+    assert body["text"]["body"].startswith("123456 est votre code de connexion")
 
 
 @respx.mock

@@ -20,9 +20,11 @@ from app.core.errors import MessagingUnavailable, SocialConnectionFailed
 
 logger = logging.getLogger(__name__)
 
-# Authentication template with a copy code button, approved by Meta in French.
-LOGIN_TEMPLATE = "fangnie_code_connexion"
 TEMPLATE_LANGUAGE = "fr"
+LOGIN_TEXT = (
+    "{code} est votre code de connexion Fangnie. "
+    "Il expire dans 5 minutes. Ne le partagez avec personne."
+)
 
 
 class WhatsApp:
@@ -53,13 +55,17 @@ class WhatsApp:
 
     async def send_login_code(self, phone: str, code: str) -> None:
         """The code goes in the body and in the button, as the template requires."""
+        name = get_settings().whatsapp_login_template
+        if not name:
+            await self.send_text(phone, LOGIN_TEXT.format(code=code))
+            return
         parameters = [{"type": "text", "text": code}]
         components = [
             {"type": "body", "parameters": parameters},
             {"type": "button", "sub_type": "url", "index": "0", "parameters": parameters},
         ]
         template = {
-            "name": LOGIN_TEMPLATE,
+            "name": name,
             "language": {"code": TEMPLATE_LANGUAGE},
             "components": components,
         }

@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     # Single-tenant in V1: the tenant that owns the WhatsApp number.
     whatsapp_tenant_slug: str = ""
     whatsapp_graph_version: str = "v25.0"
+    # Empty = free text, delivered only within 24 h of a message from the person.
+    whatsapp_login_template: str = "fangnie_code_connexion"
     tiktok_client_key: str = ""
     tiktok_client_secret: str = ""
     # Until TikTok has audited the application, only private publications are accepted.
